@@ -1,0 +1,40 @@
+.textObject {
+  position: absolute;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+textarea.textObject {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  resize: none;
+  background: transparent;
+  outline: 1px dashed transparent;
+  outline-offset: 3px;
+  cursor: text;
+}
+
+textarea.textObject:hover {
+  outline-color: #8ba6d1;
+}
+
+textarea.textObject[data-selected="true"],
+textarea.textObject:focus {
+  outline: 1.5px solid var(--accent);
+  z-index: 1;
+}
+
+textarea.textObject::placeholder {
+  color: currentColor;
+  opacity: 0.55;
+}
+
+.imageObject {
+  position: absolute;
+  object-fit: contain;
+}

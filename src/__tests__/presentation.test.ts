@@ -2,11 +2,13 @@ import { describe, it, expect } from "vitest";
 import {
   createPresentation,
   updatePresentationName,
+  replaceSlide,
   savePresentation,
   loadPresentation,
 } from "../functions/presentation";
 import { addSlide } from "../functions/slide";
 import type { Presentation } from "../types/presentation";
+import type { Slide } from "../types/slide";
 
 function createTestPresentation(): Presentation {
   return {
@@ -105,6 +107,42 @@ describe("updatePresentationName", () => {
     expect(updated).not.toBe(original);
     expect(updated).toEqual({ ...original, name: "" });
     expect(JSON.stringify(original)).toBe(before);
+  });
+});
+
+describe("replaceSlide", () => {
+  const updatedSlide: Slide = {
+    id: "slide-2",
+    name: "Обновлённый слайд",
+    background: { type: "color", color: "#ff0000" },
+    objects: [],
+  };
+
+  it("заменяет слайд по ID, сохраняя порядок и исходную презентацию", () => {
+    const original = createTestPresentation();
+    const before = JSON.stringify(original);
+    const updated = replaceSlide(original, updatedSlide);
+
+    expect(updated).not.toBe(original);
+    expect(updated.slides).not.toBe(original.slides);
+    expect(updated.id).toBe(original.id);
+    expect(updated.name).toBe(original.name);
+    expect(updated.slides).toHaveLength(2);
+    expect(updated.slides[0]).toBe(original.slides[0]);
+    expect(updated.slides[1]).toBe(updatedSlide);
+    expect(JSON.stringify(original)).toBe(before);
+  });
+
+  it("сохраняет содержимое презентации при неизвестном ID", () => {
+    const original = createTestPresentation();
+    const updated = replaceSlide(original, { ...updatedSlide, id: "slide-20" });
+    expect(updated).toEqual(original);
+  });
+
+  it("не добавляет слайд в пустую презентацию", () => {
+    const original = { ...createTestPresentation(), slides: [] };
+    const updated = replaceSlide(original, updatedSlide);
+    expect(updated.slides).toEqual([]);
   });
 });
 

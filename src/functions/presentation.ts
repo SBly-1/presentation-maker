@@ -35,6 +35,18 @@ function updatePresentationName(
   };
 }
 
+function replaceSlide(
+  presentation: Presentation,
+  updatedSlide: Slide,
+): Presentation {
+  return {
+    ...presentation,
+    slides: presentation.slides.map((slide) =>
+      slide.id === updatedSlide.id ? updatedSlide : slide,
+    ),
+  };
+}
+
 function savePresentation(presentation: Presentation): string {
   return JSON.stringify(presentation, null, 2);
 }
@@ -47,6 +59,7 @@ export {
   generateId,
   createPresentation,
   updatePresentationName,
+  replaceSlide,
   createDefaultSlide,
   savePresentation,
   loadPresentation,

@@ -1,0 +1,28 @@
+.workspace {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  background: #e4e8ee;
+  --gutter: clamp(60px, 5vw, 88px);
+}
+
+.slideContainer {
+  width: min(calc(100cqw - var(--gutter)), calc((100cqh - var(--gutter)) * 16 / 9));
+  background-color: white;
+  outline: 1px solid #c0c5cb;
+  box-shadow: 0 1px 3px #20212424;
+}
+
+.empty {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .workspace {
+    --gutter: 24px;
+  }
+}

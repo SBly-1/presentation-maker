@@ -1,0 +1,36 @@
+.trigger {
+  height: 24px;
+  padding: 0 8px;
+}
+
+.group:has(:popover-open) .trigger {
+  background: var(--hover);
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 5px 0;
+  min-width: 204px;
+  color: var(--ink);
+  font: 14px/1.4 var(--ui-font);
+  border: 1px solid #dadce0;
+  border-radius: 4px 8px 8px;
+  box-shadow: 0 2px 6px #3c40432b, 0 5px 16px #3c404314;
+}
+
+.menu button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 7px 18px 7px 14px;
+  gap: 12px;
+  border-radius: 0;
+}
+
+.menu button:enabled:hover,
+.menu button:focus-visible {
+  background-color: #f1f3f4;
+  outline-offset: -2px;
+}

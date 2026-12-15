@@ -5,6 +5,7 @@ import {
   removeObject,
   moveObject,
   resizeObject,
+  updateTextObjectContent,
   updateTextObjectStyle,
 } from "../functions/objects";
 import type { Slide } from "../types/slide";
@@ -367,6 +368,39 @@ describe("resizeObject", () => {
     const before = JSON.stringify(original);
 
     expect(resizeObject(original, "missing", 100, 50)).toBe(original);
+    expect(JSON.stringify(original)).toBe(before);
+  });
+});
+
+describe("updateTextObjectContent", () => {
+  it.each(["  Первая строка\nВторая строка  ", ""])(
+    "заменяет только текст выбранного объекта на %j",
+    (text) => {
+      const original = createTestSlide();
+      const before = JSON.stringify(original);
+      const updated = updateTextObjectContent(original, "object-2", text);
+      expect(updated).not.toBe(original);
+      expect(updated.objects).not.toBe(original.objects);
+      expect(updated).toEqual({
+        ...original,
+        objects: [
+          original.objects[0],
+          original.objects[1],
+          { ...original.objects[2], text },
+        ],
+      });
+      expect(JSON.stringify(original)).toBe(before);
+    },
+  );
+
+  it.each([
+    { label: "изображения", objectId: "object-10", text: "Новый текст" },
+    { label: "неизвестного ID", objectId: "missing", text: "Новый текст" },
+    { label: "прежнего текста", objectId: "object-1", text: "Первый текст" },
+  ])("возвращает исходный слайд для $label", ({ objectId, text }) => {
+    const original = createTestSlide();
+    const before = JSON.stringify(original);
+    expect(updateTextObjectContent(original, objectId, text)).toBe(original);
     expect(JSON.stringify(original)).toBe(before);
   });
 });

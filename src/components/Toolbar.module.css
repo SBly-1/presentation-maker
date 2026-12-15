@@ -1,0 +1,168 @@
+.toolbar {
+  flex: none;
+  padding: 6px 12px 8px;
+}
+
+.header,
+.actions,
+.menus,
+.tools,
+.slideTools,
+.pager {
+  display: flex;
+  align-items: center;
+}
+
+.header {
+  gap: 9px;
+  padding: 0 5px 6px 8px;
+}
+
+.mark {
+  width: 32px;
+  height: 38px;
+  flex: none;
+}
+
+.document {
+  flex: 1;
+  min-width: 0;
+}
+
+.nameInput {
+  display: block;
+  field-sizing: content;
+  min-width: min(210px, 100%);
+  max-width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  text-overflow: ellipsis;
+  font-size: 18px;
+  line-height: 26px;
+  letter-spacing: -0.2px;
+}
+
+.nameInput:hover {
+  border-color: #bdc1c6;
+}
+
+.nameInput:focus {
+  background: white;
+  text-overflow: clip;
+}
+
+.menus {
+  margin-left: -1px;
+}
+
+.actions {
+  gap: 10px;
+  font-weight: 500;
+}
+
+.actions button {
+  height: 38px;
+  padding: 0 16px;
+  gap: 9px;
+  border-radius: 20px;
+}
+
+.save {
+  color: #343941;
+}
+
+.preview {
+  background: #c2e7ff;
+  color: #001d35;
+}
+
+.preview:enabled:hover {
+  background: #b2ddf9;
+  box-shadow: 0 1px 2px #20212433;
+}
+
+.tools {
+  background: var(--tools);
+  min-height: 40px;
+  border-radius: 20px;
+  padding: 4px 10px;
+  box-sizing: border-box;
+  font: var(--tool-font);
+  color: #30353c;
+}
+
+.tools button {
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 5px;
+}
+
+.slideTools {
+  gap: 2px;
+}
+
+.tools .addSlide {
+  padding-right: 10px;
+}
+
+.pager {
+  margin-left: auto;
+  gap: 2px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+@media (max-width: 1040px) {
+  .pager {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .toolbar {
+    padding: 6px 8px;
+  }
+
+  .header {
+    padding: 0 0 6px 4px;
+    gap: 3px;
+  }
+
+  .mark {
+    width: 26px;
+    height: 32px;
+  }
+
+  .menus,
+  .actions span,
+  .addSlide span {
+    display: none;
+  }
+
+  .nameInput {
+    font-size: 16px;
+  }
+
+  .actions {
+    gap: 2px;
+  }
+
+  .actions button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
+  .tools {
+    padding: 4px 6px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    border-radius: 12px;
+  }
+
+  .tools .addSlide {
+    padding-right: 7px;
+  }
+}

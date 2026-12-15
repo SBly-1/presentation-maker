@@ -1,0 +1,33 @@
+:where(.button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 8px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+:where(.button):enabled:hover {
+  background-color: var(--hover);
+}
+
+:where(.button):enabled:active {
+  background-color: #cdd6e3;
+}
+
+:where(.button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+:where(.button:disabled) {
+  opacity: 0.42;
+  cursor: default;
+}

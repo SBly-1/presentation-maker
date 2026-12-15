@@ -1,0 +1,109 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: #141518;
+  color: #e8eaed;
+  font: 13px/1.4 var(--ui-font);
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.slide {
+  width: min(100cqw, calc(100cqh * 16 / 9));
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(32px, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-top: 1px solid #35373b;
+  background: #242529;
+}
+
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-left: 4px;
+  color: #bdc1c6;
+}
+
+.navigation {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.counter {
+  min-width: 7ch;
+  text-align: center;
+  white-space: nowrap;
+  color: #cdd1d6;
+  font-variant-numeric: tabular-nums;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: end;
+  gap: 4px;
+  padding: 0 8px;
+  height: 32px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.control:enabled:hover {
+  background: #383a3f;
+  color: #fff;
+}
+
+.control:enabled:active {
+  background: #44464d;
+}
+
+.control:focus-visible {
+  outline: 2px solid #a8c7fa;
+  outline-offset: -2px;
+}
+
+.control:disabled {
+  opacity: 1;
+  color: #8b9098;
+  cursor: default;
+}
+
+@media (max-width: 540px) {
+  .name,
+  .closeLabel {
+    display: none;
+  }
+
+  .controls {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+
+  .navigation {
+    gap: 2px;
+  }
+
+  .control {
+    padding-inline: 6px;
+    min-width: 32px;
+  }
+}

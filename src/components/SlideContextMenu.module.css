@@ -1,0 +1,38 @@
+.menu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 0;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100dvh - 12px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: white;
+  color: #30353c;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 2px 6px #20212424;
+  font: var(--tool-font);
+}
+
+.menu button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 18px 6px 12px;
+  border-radius: 0;
+}
+
+.menu svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.menu button:enabled:hover,
+.menu button:focus-visible {
+  background-color: var(--tools);
+  outline-offset: -2px;
+}

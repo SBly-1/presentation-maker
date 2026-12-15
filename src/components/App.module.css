@@ -1,0 +1,57 @@
+:global(:root) {
+  --ui-font: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --tool-font: 500 13px/1.4 var(--ui-font);
+  --ink: #202124;
+  --muted: #525862;
+  --line: #d5d9df;
+  --accent: #0b57d0;
+  --surface: #f8fafd;
+  --tools: #edf2fa;
+  --hover: #dfe5ed;
+}
+
+:global(body) {
+  margin: 0;
+}
+
+.appContainer {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background-color: var(--surface);
+  color: var(--ink);
+  font: 14px/1.4 var(--ui-font);
+}
+
+.mainArea {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 6px 16px;
+  background-color: #fce8e6;
+  color: #a50e0e;
+  font-size: 13px;
+}
+
+.error button {
+  font-weight: 500;
+}
+
+@media (max-width: 700px) {
+  .appContainer {
+    min-height: 260px;
+  }
+}
+
+@media (max-width: 700px) and (min-height: 451px) {
+  .mainArea {
+    flex-direction: column-reverse;
+  }
+}

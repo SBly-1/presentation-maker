@@ -110,6 +110,19 @@ function resizeObject(
   }));
 }
 
+function updateTextObjectContent(
+  slide: Slide,
+  objectId: string,
+  text: string,
+): Slide {
+  return updateObjectById(slide, objectId, (object) => {
+    if (object.type !== "TextObject" || object.text === text) {
+      return object;
+    }
+    return { ...object, text };
+  });
+}
+
 function updateTextObjectStyle(
   slide: Slide,
   objectId: string,
@@ -136,5 +149,6 @@ export {
   removeObject,
   moveObject,
   resizeObject,
+  updateTextObjectContent,
   updateTextObjectStyle,
 };

@@ -1,5 +1,10 @@
 import { createTestPresentation } from "./data";
-import { setInitialState, getState, addEditorChangeHandler } from "./editor";
+import {
+  setInitialState,
+  getState,
+  getEditorView,
+  addEditorChangeHandler,
+} from "./editor";
 import { createRoot } from "react-dom/client";
 import { App } from "./components/App";
 
@@ -17,7 +22,7 @@ function renderApp(): void {
   if (presentation === null) {
     return;
   }
-  root.render(<App presentation={presentation} />);
+  root.render(<App presentation={presentation} view={getEditorView()} />);
 }
 renderApp();
 addEditorChangeHandler(renderApp);
