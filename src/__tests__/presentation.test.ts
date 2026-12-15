@@ -4,9 +4,9 @@ import {
   updatePresentationName,
   savePresentation,
   loadPresentation,
-} from "../functions/presentation.js";
-import { addSlide } from "../functions/slide.js";
-import type { Presentation } from "../types/presentation.js";
+} from "../functions/presentation";
+import { addSlide } from "../functions/slide";
+import type { Presentation } from "../types/presentation";
 
 function createTestPresentation(): Presentation {
   return {

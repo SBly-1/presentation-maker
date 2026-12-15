@@ -1,7 +1,7 @@
-import type { Presentation } from "./types/presentation.js";
-import { createPresentation } from "./functions/presentation.js";
-import { addTextObject } from "./functions/objects.js";
-import { addSlide, setSlideBackgroundColor } from "./functions/slide.js";
+import type { Presentation } from "./types/presentation";
+import { createPresentation } from "./functions/presentation";
+import { addTextObject } from "./functions/objects";
+import { addSlide, setSlideBackgroundColor } from "./functions/slide";
 
 function createTestPresentation(): Presentation {
   let presentation = createPresentation("Тестовая презентация");

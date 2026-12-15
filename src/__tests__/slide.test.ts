@@ -7,9 +7,9 @@ import {
   setSlideBackgroundImage,
   setSlideBackgroundGradient,
   clearSlideBackground,
-} from "../functions/slide.js";
-import type { Presentation } from "../types/presentation.js";
-import type { Slide, Background } from "../types/slide.js";
+} from "../functions/slide";
+import type { Presentation } from "../types/presentation";
+import type { Slide, Background } from "../types/slide";
 
 function createTestSlide(
   id: string,

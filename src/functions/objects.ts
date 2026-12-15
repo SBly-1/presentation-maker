@@ -1,6 +1,6 @@
-import type { TextObject, ImageObject, SlideObject } from "../types/objects.js";
-import type { Slide } from "../types/slide.js";
-import { generateId } from "./presentation.js";
+import type { TextObject, ImageObject, SlideObject } from "../types/objects";
+import type { Slide } from "../types/slide";
+import { generateId } from "./presentation";
 
 function addTextObject(
   slide: Slide,

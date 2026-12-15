@@ -6,8 +6,8 @@ import {
   moveObject,
   resizeObject,
   updateTextObjectStyle,
-} from "../functions/objects.js";
-import type { Slide } from "../types/slide.js";
+} from "../functions/objects";
+import type { Slide } from "../types/slide";
 
 function createTestSlide(): Slide {
   return {

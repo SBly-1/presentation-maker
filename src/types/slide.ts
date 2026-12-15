@@ -1,4 +1,4 @@
-import type { SlideObject } from "./objects.js";
+import type { SlideObject } from "./objects";
 
 type Slide = {
   id: string;

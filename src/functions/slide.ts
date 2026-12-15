@@ -1,6 +1,6 @@
-import type { Slide } from "../types/slide.js";
-import type { Presentation } from "../types/presentation.js";
-import { createDefaultSlide, generateId } from "./presentation.js";
+import type { Slide } from "../types/slide";
+import type { Presentation } from "../types/presentation";
+import { createDefaultSlide, generateId } from "./presentation";
 
 function addSlide(
   presentation: Presentation,
