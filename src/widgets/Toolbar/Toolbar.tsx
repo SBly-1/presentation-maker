@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { Button } from "./Button";
-import { Icon } from "./Icon";
-import { TextInput } from "./TextInput";
+import { Button } from "../../shared/ui/Button";
+import { Icon } from "../../shared/ui/Icon";
+import { TextInput } from "../../shared/ui/TextInput";
 import { ToolbarMenu } from "./ToolbarMenu";
 import styles from "./Toolbar.module.css";
 

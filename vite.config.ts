@@ -10,7 +10,7 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/functions/**/*.ts"],
+      include: ["src/shared/lib/**/*.ts"],
       reporter: ["text", "html", "json-summary"],
       thresholds: {
         functions: 100,

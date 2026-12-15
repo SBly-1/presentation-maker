@@ -8,8 +8,8 @@ import {
   setPreviewSlideIndex,
   setSelectedTextId,
 } from "../editor";
-import { addTextObject } from "../functions/objects";
-import { createDefaultSlide } from "../functions/presentation";
+import { addTextObject } from "../shared/lib/objects";
+import { createDefaultSlide } from "../shared/lib/presentation";
 
 describe("Предпросмотр", () => {
   it("перелистывает слайды, сохраняя выбор в редакторе и саму презентацию", () => {

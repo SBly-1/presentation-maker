@@ -1,7 +1,7 @@
-import type { Presentation } from "../types/presentation";
-import { Button } from "./Button";
+import type { Presentation } from "../../shared/types/presentation";
+import { Button } from "../../shared/ui/Button";
 import styles from "./SlideList.module.css";
-import { SlidePreview } from "./SlidePreview";
+import { SlidePreview } from "../../shared/ui/SlidePreview";
 
 type SlideListProps = {
   presentation: Presentation;

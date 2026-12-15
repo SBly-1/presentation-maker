@@ -1,6 +1,6 @@
-import type { Presentation } from "./types/presentation";
-import { removeObject } from "./functions/objects";
-import { replaceSlide } from "./functions/presentation";
+import type { Presentation } from "./shared/types/presentation";
+import { removeObject } from "./shared/lib/objects";
+import { replaceSlide } from "./shared/lib/presentation";
 
 type Modifier<P> = (model: Presentation, params: P) => Presentation;
 type SlideMenu = { slideId: string; x: number; y: number };

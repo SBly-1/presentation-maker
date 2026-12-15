@@ -1,6 +1,6 @@
-import { Button } from "./Button";
-import { Icon } from "./Icon";
-import type { IconName } from "./Icon";
+import { Button } from "../../shared/ui/Button";
+import { Icon } from "../../shared/ui/Icon";
+import type { IconName } from "../../shared/ui/Icon";
 import styles from "./ToolbarMenu.module.css";
 
 type MenuItem = {

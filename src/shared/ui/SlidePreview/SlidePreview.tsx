@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
-import type { Slide, Background } from "../types/slide";
+import type { Slide, Background } from "../../types/slide";
 import { SlideObject } from "./SlideObject";
 import type { TextEditor } from "./SlideObject";
-import { slideWidth, slideHeight } from "./slideLayout";
+import { slideWidth, slideHeight } from "../../lib/slideLayout";
 import styles from "./SlidePreview.module.css";
 
 type SlidePreviewProps = {

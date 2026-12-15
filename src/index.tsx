@@ -6,7 +6,7 @@ import {
   addEditorChangeHandler,
 } from "./editor";
 import { createRoot } from "react-dom/client";
-import { App } from "./components/App";
+import { App } from "./app";
 
 const initialData = createTestPresentation();
 setInitialState(initialData);

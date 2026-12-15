@@ -1,7 +1,7 @@
 import type { ChangeEvent } from "react";
-import type { Presentation } from "../types/presentation";
-import type { Slide } from "../types/slide";
-import type { EditorView } from "../editor";
+import type { Presentation } from "../../shared/types/presentation";
+import type { Slide } from "../../shared/types/slide";
+import type { EditorView } from "../../editor";
 import {
   dispatch,
   getState,
@@ -10,80 +10,29 @@ import {
   setPreviewSlideIndex,
   setSelectedTextId,
   setSlideMenu,
-} from "../editor";
-import { addImageObject, addTextObject } from "../functions/objects";
-import { replaceSlide, updatePresentationName } from "../functions/presentation";
+} from "../../editor";
+import { downloadPresentation, insertSlideAt } from "../../features/presentation";
 import {
-  addSlide,
-  duplicateSlide,
-  moveSlide,
-  removeSlides,
-} from "../functions/slide";
-import { downloadPresentation, readImageFile } from "../presentationFiles";
-import type { UploadedImage } from "../presentationFiles";
-import { Toolbar } from "./Toolbar";
-import { Button } from "./Button";
-import { PreviewOverlay } from "./PreviewOverlay";
-import { SlideList } from "./SlideList";
-import { SlideProperties } from "./SlideProperties";
-import { SlideContextMenu } from "./SlideContextMenu";
-import { Workspace } from "./Workspace";
-import { getImagePosition, getTextBoxPosition } from "./slideLayout";
-import styles from "./App.module.css";
+  insertImage,
+  insertText,
+  readImageFile,
+  SlideProperties,
+} from "../../features/slide";
+import { replaceSlide, updatePresentationName } from "../../shared/lib/presentation";
+import { duplicateSlide, removeSlides } from "../../shared/lib/slide";
+import { Button } from "../../shared/ui/Button";
+import { SlideList, SlideContextMenu } from "../../widgets/SlideList";
+import { Toolbar } from "../../widgets/Toolbar";
+import { Workspace } from "../../widgets/Workspace";
+import styles from "./EditorPage.module.css";
 
-type AppProps = {
+type EditorPageProps = {
   presentation: Presentation;
   view: EditorView;
 };
 
-function insertImage(
-  presentation: Presentation,
-  { slideId, image }: { slideId: string; image: UploadedImage },
-): Presentation {
-  // Пока читался файл, пользователь мог изменить слайд или удалить его.
-  const slide = presentation.slides.find((item) => item.id === slideId);
-  if (!slide) return presentation;
-  const { x, y, width, height } = getImagePosition(
-    slide,
-    image.width,
-    image.height,
-  );
-  return replaceSlide(
-    presentation,
-    addImageObject(slide, image.imageUrl, x, y, width, height),
-  );
-}
-
-function insertSlideAt(
-  presentation: Presentation,
-  index: number,
-): Presentation {
-  const updated = addSlide(presentation);
-  const newSlide = updated.slides[updated.slides.length - 1];
-  if (newSlide === undefined) {
-    return updated;
-  }
-  return moveSlide(updated, newSlide.id, index);
-}
-
-function App({ presentation, view }: AppProps) {
-  const {
-    activeSlideId,
-    selectedTextId,
-    slideMenu: menu,
-    previewSlideIndex,
-    imageStatus,
-  } = view;
-  if (previewSlideIndex !== null) {
-    return (
-      <PreviewOverlay
-        presentation={presentation}
-        slideIndex={previewSlideIndex}
-        onNavigate={setPreviewSlideIndex}
-        onClose={() => setPreviewSlideIndex(null)}
-      />
-    );
-  }
+function EditorPage({ presentation, view }: EditorPageProps) {
+  const { activeSlideId, selectedTextId, slideMenu: menu, imageStatus } = view;
 
   const activeIndex = presentation.slides.findIndex(
     (slide) => slide.id === activeSlideId,
@@ -100,11 +49,7 @@ function App({ presentation, view }: AppProps) {
   }
 
   function handleAddText() {
-    if (!activeSlide) return;
-    const { x, y, width, height } = getTextBoxPosition(activeSlide);
-    handleSlideChange(
-      addTextObject(activeSlide, "", x, y, width, height, "Arial", 20, "#333333"),
-    );
+    if (activeSlide) handleSlideChange(insertText(activeSlide));
   }
 
   function handleNavigate(index: number) {
@@ -245,4 +190,4 @@ function App({ presentation, view }: AppProps) {
   );
 }
 
-export { App };
+export { EditorPage };

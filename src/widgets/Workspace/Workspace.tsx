@@ -1,8 +1,8 @@
-import type { Slide } from "../types/slide";
-import type { TextObject } from "../types/objects";
-import { resizeObject, updateTextObjectContent } from "../functions/objects";
-import { SlidePreview } from "./SlidePreview";
-import { slideHeight } from "./slideLayout";
+import type { Slide } from "../../shared/types/slide";
+import type { TextObject } from "../../shared/types/objects";
+import { resizeObject, updateTextObjectContent } from "../../shared/lib/objects";
+import { SlidePreview } from "../../shared/ui/SlidePreview";
+import { slideHeight } from "../../shared/lib/slideLayout";
 import styles from "./Workspace.module.css";
 
 type WorkspaceProps = {

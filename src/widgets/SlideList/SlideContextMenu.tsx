@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
-import { Button } from "./Button";
-import { Icon } from "./Icon";
+import { Button } from "../../shared/ui/Button";
+import { Icon } from "../../shared/ui/Icon";
 import styles from "./SlideContextMenu.module.css";
 
 type SlideContextMenuProps = {

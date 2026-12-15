@@ -1,5 +1,7 @@
-import type { Presentation } from "./types/presentation";
-import { savePresentation } from "./functions/presentation";
+import type { Presentation } from "../../shared/types/presentation";
+import { addImageObject } from "../../shared/lib/objects";
+import { replaceSlide } from "../../shared/lib/presentation";
+import { getImagePosition } from "../../shared/lib/slideLayout";
 
 type UploadedImage = { imageUrl: string; width: number; height: number };
 
@@ -24,18 +26,22 @@ async function readImageFile(file: File): Promise<UploadedImage> {
   return { imageUrl, width: image.naturalWidth, height: image.naturalHeight };
 }
 
-function downloadPresentation(presentation: Presentation): void {
-  const file = new Blob([savePresentation(presentation)], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  const name = presentation.name.trim() || "Презентация";
-  link.download = name.replace(/[\\/:*?"<>|]/g, "_") + ".json";
-  link.href = url;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function insertImage(
+  presentation: Presentation,
+  { slideId, image }: { slideId: string; image: UploadedImage },
+): Presentation {
+  // Пока читался файл, пользователь мог изменить слайд или удалить его.
+  const slide = presentation.slides.find((item) => item.id === slideId);
+  if (!slide) return presentation;
+  const { x, y, width, height } = getImagePosition(
+    slide,
+    image.width,
+    image.height,
+  );
+  return replaceSlide(
+    presentation,
+    addImageObject(slide, image.imageUrl, x, y, width, height),
+  );
 }
 
-export { readImageFile, downloadPresentation };
-export type { UploadedImage };
+export { readImageFile, insertImage };

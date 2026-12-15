@@ -1,8 +1,8 @@
 import { createPortal } from "react-dom";
-import type { Presentation } from "../types/presentation";
-import { Button } from "./Button";
-import { Icon } from "./Icon";
-import { SlidePreview } from "./SlidePreview";
+import type { Presentation } from "../../shared/types/presentation";
+import { Button } from "../../shared/ui/Button";
+import { Icon } from "../../shared/ui/Icon";
+import { SlidePreview } from "../../shared/ui/SlidePreview";
 import styles from "./PreviewOverlay.module.css";
 
 type PreviewOverlayProps = {

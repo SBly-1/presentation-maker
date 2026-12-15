@@ -1,0 +1,15 @@
+:global(:root) {
+  --ui-font: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --tool-font: 500 13px/1.4 var(--ui-font);
+  --ink: #202124;
+  --muted: #525862;
+  --line: #d5d9df;
+  --accent: #0b57d0;
+  --surface: #f8fafd;
+  --tools: #edf2fa;
+  --hover: #dfe5ed;
+}
+
+:global(body) {
+  margin: 0;
+}

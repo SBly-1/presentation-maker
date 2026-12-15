@@ -1,5 +1,5 @@
-import type { SlideObject as SlideObjectModel } from "../types/objects";
-import { TextInput } from "./TextInput";
+import type { SlideObject as SlideObjectModel } from "../../types/objects";
+import { TextInput } from "../TextInput";
 import styles from "./SlideObject.module.css";
 
 type TextEditor = {

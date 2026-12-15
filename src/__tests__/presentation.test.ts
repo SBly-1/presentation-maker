@@ -5,10 +5,10 @@ import {
   replaceSlide,
   savePresentation,
   loadPresentation,
-} from "../functions/presentation";
-import { addSlide } from "../functions/slide";
-import type { Presentation } from "../types/presentation";
-import type { Slide } from "../types/slide";
+} from "../shared/lib/presentation";
+import { addSlide } from "../shared/lib/slide";
+import type { Presentation } from "../shared/types/presentation";
+import type { Slide } from "../shared/types/slide";
 
 function createTestPresentation(): Presentation {
   return {

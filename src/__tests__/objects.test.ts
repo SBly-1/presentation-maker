@@ -7,8 +7,8 @@ import {
   resizeObject,
   updateTextObjectContent,
   updateTextObjectStyle,
-} from "../functions/objects";
-import type { Slide } from "../types/slide";
+} from "../shared/lib/objects";
+import type { Slide } from "../shared/types/slide";
 
 function createTestSlide(): Slide {
   return {

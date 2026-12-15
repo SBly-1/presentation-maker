@@ -1,10 +1,10 @@
-import type { TextObject } from "../types/objects";
-import type { Slide } from "../types/slide";
-import { updateTextObjectStyle } from "../functions/objects";
-import { setSlideBackgroundColor } from "../functions/slide";
-import { Button } from "./Button";
-import { Icon } from "./Icon";
-import { TextInput } from "./TextInput";
+import type { TextObject } from "../../shared/types/objects";
+import type { Slide } from "../../shared/types/slide";
+import { updateTextObjectStyle } from "../../shared/lib/objects";
+import { setSlideBackgroundColor } from "../../shared/lib/slide";
+import { Button } from "../../shared/ui/Button";
+import { Icon } from "../../shared/ui/Icon";
+import { TextInput } from "../../shared/ui/TextInput";
 import styles from "./SlideProperties.module.css";
 
 const fontFamilies = ["Arial", "Georgia", "Verdana", "Times New Roman", "Courier New"];
