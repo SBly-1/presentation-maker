@@ -29,34 +29,52 @@ function PreviewOverlay({
   const canGoBack = index > 0;
   const canGoForward = index < count - 1;
 
-  function listenForNavigation(overlay: HTMLDivElement | null) {
+  function setupPreview(overlay: HTMLDivElement | null) {
     if (!overlay) return;
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      switch (event.key) {
-        case "Escape":
-          onClose();
-          break;
-        case "ArrowLeft":
-          if (canGoBack) onNavigate(index - 1);
-          break;
-        case "ArrowRight":
-          if (canGoForward) onNavigate(index + 1);
-          break;
-        default:
-          return;
-      }
-      event.preventDefault();
-    }
+    let hideTimer: number;
+    const showControls = () => {
+      window.clearTimeout(hideTimer);
+      overlay.removeAttribute("data-idle");
+      hideTimer = window.setTimeout(() => {
+        overlay.setAttribute("data-idle", "");
+      }, 2500);
+    };
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+      event.preventDefault();
+      overlay.focus({ preventScroll: true });
+      if (event.key === "ArrowLeft" && canGoBack) onNavigate(index - 1);
+      if (event.key === "ArrowRight" && canGoForward) onNavigate(index + 1);
+    };
+
+    if (!overlay.contains(document.activeElement)) {
+      overlay.focus({ preventScroll: true });
+    }
+    showControls();
+    overlay.addEventListener("pointermove", showControls);
+    overlay.addEventListener("pointerdown", showControls);
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.clearTimeout(hideTimer);
+      overlay.removeEventListener("pointermove", showControls);
+      overlay.removeEventListener("pointerdown", showControls);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }
 
   return createPortal(
     <div
-      ref={listenForNavigation}
+      ref={setupPreview}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Предпросмотр презентации"
@@ -95,7 +113,6 @@ function PreviewOverlay({
           </Button>
         </div>
         <Button
-          autoFocus
           aria-label="Закрыть"
           className={styles.control}
           onClick={onClose}

@@ -1,4 +1,5 @@
 import type { SlideObject as SlideObjectModel } from "../types/objects";
+import { TextInput } from "./TextInput";
 import styles from "./SlideObject.module.css";
 
 type TextEditor = {
@@ -37,7 +38,8 @@ function SlideObject({ object, textEditor }: SlideObjectProps) {
       }
       const selected = object.id === textEditor.selectedTextId;
       return (
-        <textarea
+        <TextInput
+          multiline
           className={styles.textObject}
           style={textStyle}
           aria-label="Текст на слайде"
@@ -53,9 +55,7 @@ function SlideObject({ object, textEditor }: SlideObjectProps) {
           onBlur={(event) => {
             event.currentTarget.scrollTop = 0;
           }}
-          onChange={(event) =>
-            textEditor.onChange(object.id, event.currentTarget.value)
-          }
+          onChange={(value) => textEditor.onChange(object.id, value)}
           onKeyDown={(event) => {
             if (event.key === "Escape" && !event.nativeEvent.isComposing) {
               event.currentTarget.blur();

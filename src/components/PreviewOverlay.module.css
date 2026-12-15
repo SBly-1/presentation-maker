@@ -2,14 +2,13 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
   background: #141518;
   color: #e8eaed;
   font: 13px/1.4 var(--ui-font);
 }
 
 .stage {
+  height: 100%;
   display: grid;
   place-items: center;
   container-type: size;
@@ -20,6 +19,8 @@
 }
 
 .controls {
+  position: absolute;
+  inset: auto 0 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(32px, 1fr);
   align-items: center;
@@ -27,6 +28,21 @@
   padding: 4px 12px;
   border-top: 1px solid #35373b;
   background: #242529;
+  transition: opacity 150ms ease;
+}
+
+/* Скрываем панель только там, где она перекрывает слайд 16:9. */
+@media (max-height: calc(56.25vw + 82px)) {
+  .overlay[data-idle] .controls:not(:hover):not(:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .controls {
+    transition: none;
+  }
 }
 
 .name {
