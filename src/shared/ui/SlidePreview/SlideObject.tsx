@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useEffectEvent } from "react";
 import type { MouseEvent } from "react";
 import type { SlideObject as SlideObjectModel } from "../../types/objects";
 import { TextInput } from "../TextInput";
@@ -25,6 +26,17 @@ function SlideObject({ object, editor }: SlideObjectProps) {
     height: object.height,
   };
   const selected = editor?.selectedIds.includes(object.id);
+  const textField = useRef<HTMLTextAreaElement>(null);
+  const text = object.type === "TextObject" ? object : undefined;
+  const measureText = useEffectEvent(() => {
+    if (textField.current && selected && editor?.selectedIds.length === 1) {
+      editor.onMeasure(textField.current.scrollHeight);
+    }
+  });
+
+  useLayoutEffect(() => {
+    measureText();
+  }, [text?.text, text?.fontFamily, text?.fontSize]);
 
   function handleMouseDown(event: MouseEvent<HTMLElement>) {
     if (event.button !== 0) return;
@@ -64,11 +76,7 @@ function SlideObject({ object, editor }: SlideObjectProps) {
           autoFocus={object.text === ""}
           data-selected={selected}
           value={object.text}
-          ref={(field) => {
-            if (field && selected && editor.selectedIds.length === 1) {
-              editor.onMeasure(field.scrollHeight);
-            }
-          }}
+          ref={textField}
           onMouseDown={handleMouseDown}
           onClick={handleClick}
           onDoubleClick={(event) => {

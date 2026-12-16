@@ -5,10 +5,9 @@ import { setSlideBackgroundColor } from "../../shared/lib/slide";
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { TextInput } from "../../shared/ui/TextInput";
+import { TextStylePanel } from "./TextStylePanel";
+import type { TextStyle } from "./TextStylePanel";
 import styles from "./SlideProperties.module.css";
-
-const fontFamilies = ["Arial", "Georgia", "Verdana", "Times New Roman", "Courier New"];
-type TextStyle = Pick<TextObject, "fontFamily" | "fontSize" | "fontColor">;
 
 type SlidePropertiesProps = {
   slide: Slide;
@@ -69,80 +68,7 @@ function SlideProperties({
         </label>
       </div>
       {selectedText && (
-        <div
-          className={styles.format}
-          key={selectedText.id}
-          role="group"
-          aria-label="Оформление текста"
-        >
-          <label className={styles.font} title="Шрифт">
-            <select
-              name="fontFamily"
-              aria-label="Шрифт"
-              value={selectedText.fontFamily}
-              onChange={(event) =>
-                handleStyleChange({ fontFamily: event.currentTarget.value })
-              }
-            >
-              {fontFamilies.map((font) => (
-                <option key={font} value={font} style={{ fontFamily: font }}>
-                  {font}
-                </option>
-              ))}
-            </select>
-            <Icon name="down" />
-          </label>
-          <Button
-            title="Уменьшить размер шрифта"
-            aria-label="Уменьшить размер шрифта"
-            disabled={selectedText.fontSize <= 1}
-            onClick={() => handleStyleChange({ fontSize: Math.max(1, selectedText.fontSize - 1) })}
-          >
-            <Icon name="minus" />
-          </Button>
-          <TextInput
-            type="number"
-            name="fontSize"
-            title="Размер шрифта"
-            aria-label="Размер шрифта"
-            className={styles.size}
-            ref={(field) => {
-              if (field && document.activeElement !== field) {
-                field.value = String(selectedText.fontSize);
-              }
-            }}
-            min="1"
-            defaultValue={selectedText.fontSize}
-            onChange={(value) => {
-              const fontSize = Number(value);
-              if (Number.isFinite(fontSize) && fontSize >= 1) {
-                handleStyleChange({ fontSize });
-              }
-            }}
-            onBlur={(event) => {
-              event.currentTarget.value = String(selectedText.fontSize);
-            }}
-          />
-          <Button
-            title="Увеличить размер шрифта"
-            aria-label="Увеличить размер шрифта"
-            onClick={() => handleStyleChange({ fontSize: selectedText.fontSize + 1 })}
-          >
-            <Icon name="add" />
-          </Button>
-          <label className={styles.color} title="Цвет текста">
-            <span className={styles.letter} style={{ borderColor: selectedText.fontColor }}>
-              A
-            </span>
-            <TextInput
-              type="color"
-              name="fontColor"
-              aria-label="Цвет текста"
-              value={selectedText.fontColor}
-              onChange={(fontColor) => handleStyleChange({ fontColor })}
-            />
-          </label>
-        </div>
+        <TextStylePanel text={selectedText} onChange={handleStyleChange} />
       )}
     </aside>
   );

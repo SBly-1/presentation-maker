@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTestPresentation } from "../data";
 import { addImageObject } from "../shared/lib/objects";
-import { moveObjects, toSlidePoint } from "../widgets/Workspace/objectDrag";
+import { moveObjects, resizeFromCorner, toSlidePoint } from "../widgets/Workspace/objectDrag";
 
 describe("Координаты мыши на слайде", () => {
   it.each([0.5, 1, 2])("учитывает положение и масштаб %s", (scale) => {
@@ -16,6 +16,51 @@ describe("Координаты мыши на слайде", () => {
       x: -20,
       y: 400,
     });
+  });
+});
+
+describe("Изменение размера за правый нижний угол", () => {
+  const slide = addImageObject(
+    createTestPresentation().slides[0]!, "photo.png", 200, 180, 100, 90,
+  );
+  const text = slide.objects[0]!;
+  const image = slide.objects[2]!;
+  const start = { x: 300, y: 270 };
+
+  it("меняет только размеры выбранного изображения", () => {
+    const result = resizeFromCorner(slide, image, start, { x: 340, y: 255 });
+    expect(result.objects[2]).toEqual({ ...image, width: 140, height: 75 });
+    expect(result.objects[0]).toBe(text);
+    expect(image).toMatchObject({ width: 100, height: 90 });
+  });
+
+  it.each([
+    [-500, 10, 30, 70],
+    [40, -100, 440, 30],
+    [-500, -100, 30, 30],
+  ])("ограничивает ширину и высоту отдельно при сдвиге (%i, %i)", (dx, dy, width, height) => {
+    const current = { x: start.x + dx, y: start.y + dy };
+    const result = resizeFromCorner(slide, text, start, current);
+    expect(result.objects[0]).toEqual({ ...text, width, height });
+    expect(result.objects[2]).toBe(image);
+  });
+
+  it("использует исходные размеры при возврате от минимального размера", () => {
+    const small = resizeFromCorner(slide, image, start, { x: 0, y: 0 });
+    const next = resizeFromCorner(small, image, start, { x: 310, y: 290 });
+    expect(next.objects[2]).toEqual({ ...image, width: 110, height: 110 });
+  });
+
+  it("оставляет доступным объект за левым и верхним краями слайда", () => {
+    const outside = { ...image, x: -50, y: -40 };
+    const result = resizeFromCorner(
+      { ...slide, objects: [outside] }, outside, start, { x: 0, y: 0 },
+    );
+    expect(result.objects[0]).toEqual({ ...outside, width: 62, height: 52 });
+  });
+
+  it("не создаёт новую версию слайда без смещения", () => {
+    expect(resizeFromCorner(slide, text, start, start)).toBe(slide);
   });
 });
 

@@ -1,4 +1,4 @@
-import { moveObject } from "../../shared/lib/objects";
+import { moveObject, resizeObject } from "../../shared/lib/objects";
 import { slideHeight, slideWidth } from "../../shared/lib/slideLayout";
 import type { SlideObject } from "../../shared/types/objects";
 import type { Slide } from "../../shared/types/slide";
@@ -8,6 +8,7 @@ type SlideBounds = Pick<DOMRect, "left" | "top" | "width" | "height">;
 type Point = { x: number; y: number };
 
 const minVisibleSize = 12;
+const minObjectSize = 30;
 
 function toSlidePoint(mouse: MousePosition, bounds: SlideBounds): Point {
   return {
@@ -41,4 +42,25 @@ function moveObjects(
   );
 }
 
-export { moveObjects, toSlidePoint };
+function resizeFromCorner(
+  slide: Slide,
+  object: SlideObject,
+  start: Point,
+  current: Point,
+): Slide {
+  const width = Math.max(
+    minObjectSize,
+    minVisibleSize - object.x,
+    object.width + Math.round(current.x - start.x),
+  );
+  const height = Math.max(
+    minObjectSize,
+    minVisibleSize - object.y,
+    object.height + Math.round(current.y - start.y),
+  );
+
+  if (width === object.width && height === object.height) return slide;
+  return resizeObject(slide, object.id, width, height);
+}
+
+export { moveObjects, resizeFromCorner, toSlidePoint };

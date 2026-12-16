@@ -14,10 +14,23 @@
 }
 
 .slideContainer {
+  position: relative;
   width: min(calc(100cqw - var(--gutter)), calc((100cqh - var(--gutter)) * 16 / 9));
   background-color: white;
   outline: 1px solid #c0c5cb;
   box-shadow: 0 1px 3px #20212424;
+}
+
+.resizeHandle {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--accent);
+  background: white;
+  cursor: nwse-resize;
 }
 
 .empty {

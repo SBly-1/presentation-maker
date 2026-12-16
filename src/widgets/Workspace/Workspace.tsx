@@ -8,7 +8,7 @@ import {
   updateTextObjectContent,
 } from "../../shared/lib/objects";
 import { SlidePreview } from "../../shared/ui/SlidePreview";
-import { slideHeight } from "../../shared/lib/slideLayout";
+import { slideHeight, slideWidth } from "../../shared/lib/slideLayout";
 import { useObjectDrag } from "./useObjectDrag";
 import styles from "./Workspace.module.css";
 
@@ -28,6 +28,7 @@ function Workspace({
   const workspaceRef = useRef<HTMLElement>(null);
   const [selection, setSelection] = useState<string[]>([]);
   const drag = useObjectDrag(slide, onSlideChange);
+  const displayedSlide = drag.preview ?? slide;
 
   function getSingleObject(ids: string[]) {
     if (ids.length !== 1) return;
@@ -65,7 +66,10 @@ function Workspace({
     const ids = selected ? selectedIds : [id];
     workspaceRef.current?.focus({ preventScroll: true });
     if (!selected) selectObjects(ids);
-    drag.startDrag(event, slide.objects.filter((object) => ids.includes(object.id)));
+    drag.startDrag(event, {
+      type: "move",
+      objects: slide.objects.filter((object) => ids.includes(object.id)),
+    });
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -111,10 +115,10 @@ function Workspace({
       onClick={() => selectObjects([])}
       onKeyDown={handleKeyDown}
     >
-      {slide ? (
+      {displayedSlide ? (
         <div ref={drag.slideRef} className={styles.slideContainer}>
           <SlidePreview
-            slide={drag.preview ?? slide}
+            slide={displayedSlide}
             editor={{
               selectedIds,
               onObjectMouseDown: handleObjectMouseDown,
@@ -124,6 +128,30 @@ function Workspace({
               onMeasure: handleTextHeight,
             }}
           />
+          {displayedSlide.objects.map((object) => {
+            if (!selectedIds.includes(object.id)) return null;
+            const right = Math.min(object.x + object.width, slideWidth);
+            const bottom = Math.min(object.y + object.height, slideHeight);
+            return (
+              <div
+                key={object.id}
+                className={styles.resizeHandle}
+                title="Изменить размер"
+                style={{
+                  left: `${(right / slideWidth) * 100}%`,
+                  top: `${(bottom / slideHeight) * 100}%`,
+                }}
+                onMouseDown={(event) => {
+                  if (event.button !== 0) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  workspaceRef.current?.focus({ preventScroll: true });
+                  drag.startDrag(event, { type: "resize", object });
+                }}
+                onClick={(event) => event.stopPropagation()}
+              />
+            );
+          })}
         </div>
       ) : (
         <p className={styles.empty}>Нет выбранного слайда</p>
