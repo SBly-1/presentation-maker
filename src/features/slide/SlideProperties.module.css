@@ -52,13 +52,6 @@
   cursor: pointer;
 }
 
-.swatch {
-  width: 15px;
-  height: 15px;
-  border: 1px solid #80868b;
-  border-radius: 2px;
-}
-
 .font select {
   appearance: none;
   background: transparent;

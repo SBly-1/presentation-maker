@@ -1,3 +1,4 @@
+import { useCallback, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { Presentation } from "../../shared/types/presentation";
 import type { Slide } from "../../shared/types/slide";
@@ -13,6 +14,7 @@ import {
 } from "../../editor";
 import { downloadPresentation, insertSlideAt } from "../../features/presentation";
 import {
+  type ImageTarget,
   insertImage,
   insertText,
   readImageFile,
@@ -33,6 +35,9 @@ type EditorPageProps = {
 
 function EditorPage({ presentation, view }: EditorPageProps) {
   const { activeSlideId, selectedTextId, slideMenu: menu, imageStatus } = view;
+  const [hasSelection, setHasSelection] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const imageTarget = useRef<ImageTarget>("object");
 
   const activeIndex = presentation.slides.findIndex(
     (slide) => slide.id === activeSlideId,
@@ -57,29 +62,33 @@ function EditorPage({ presentation, view }: EditorPageProps) {
     if (target) setActiveSlideId(target.id);
   }
 
-  function chooseImage(): void {
+  const chooseImage = useCallback((target: ImageTarget) => {
     setSelectedTextId(null);
-    document.getElementById("slide-image")?.click();
-  }
+    imageTarget.current = target;
+    imageInputRef.current?.click();
+  }, []);
 
-  async function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    input.value = "";
-    if (!file || !activeSlide) return;
+  const handleImageChange = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const input = event.currentTarget;
+      const file = input.files?.[0];
+      const target = imageTarget.current;
+      input.value = "";
+      if (!file || activeSlideId === null) return;
 
-    setImageStatus("loading");
-    try {
-      const image = await readImageFile(file);
-      dispatch(insertImage, { slideId: activeSlide.id, image });
-      setImageStatus("idle");
-    } catch {
-      setImageStatus("error");
-    }
-  }
+      setImageStatus("loading");
+      try {
+        const image = await readImageFile(file);
+        dispatch(insertImage, { slideId: activeSlideId, image, target });
+        setImageStatus("idle");
+      } catch {
+        setImageStatus("error");
+      }
+    },
+    [activeSlideId],
+  );
 
   function handleSave(): void {
-    // Убираем незаполненный текстовый блок перед выгрузкой.
     setSelectedTextId(null);
     const updated = getState();
     if (updated) downloadPresentation(updated);
@@ -131,7 +140,7 @@ function EditorPage({ presentation, view }: EditorPageProps) {
         onDeleteSlide={() => handleDeleteSlide(activeIndex)}
         onNavigate={handleNavigate}
         onAddText={handleAddText}
-        onAddImage={chooseImage}
+        onAddImage={() => chooseImage("object")}
         onSave={handleSave}
         onPreview={setPreviewSlideIndex}
       >
@@ -139,18 +148,22 @@ function EditorPage({ presentation, view }: EditorPageProps) {
           <SlideProperties
             slide={activeSlide}
             selectedText={selectedText}
+            hasSelection={hasSelection}
             onAddText={handleAddText}
-            onAddImage={chooseImage}
+            onAddImage={() => chooseImage("object")}
+            onAddBackgroundImage={() => chooseImage("background")}
             loadingImage={imageStatus === "loading"}
             onSlideChange={handleSlideChange}
           />
         )}
       </Toolbar>
       <input
+        ref={imageInputRef}
         hidden
         id="slide-image"
         type="file"
         accept="image/*"
+        disabled={!activeSlide || imageStatus === "loading"}
         onChange={handleImageChange}
       />
       {imageStatus === "error" && (
@@ -172,6 +185,7 @@ function EditorPage({ presentation, view }: EditorPageProps) {
           slide={activeSlide}
           selectedText={selectedText}
           onSelectText={setSelectedTextId}
+          onSelectionChange={setHasSelection}
           onSlideChange={handleSlideChange}
         />
       </div>

@@ -53,10 +53,11 @@ function createTestPresentation(): Presentation {
       createTestSlide("slide-1"),
       createTestSlide("slide-10", {
         type: "image",
-        imageUrl: "images/background.png",
+        src: "images/background.png",
       }),
       createTestSlide("slide-3", {
         type: "gradient",
+        gradientType: "radial",
         colors: ["#ff0000", "#0000ff"],
         angle: 45,
       }),
@@ -65,8 +66,9 @@ function createTestPresentation(): Presentation {
 }
 
 const backgrounds: Background[] = [
+  { type: "none" },
   { type: "color", color: "#123456" },
-  { type: "image", imageUrl: "images/background.png" },
+  { type: "image", src: "images/background.png" },
   { type: "gradient", colors: ["#ff0000", "#0000ff"], angle: 45 },
 ];
 
@@ -291,7 +293,7 @@ describe("duplicateSlide", () => {
       } else if (copy.background.type === "color") {
         copy.background.color = "#00ff00";
       } else if (copy.background.type === "image") {
-        copy.background.imageUrl = "images/changed.png";
+        copy.background.src = "images/changed.png";
       }
       const copiedObject = copy.objects[0];
       if (copiedObject !== undefined) {
@@ -373,7 +375,7 @@ describe("setSlideBackgroundImage", () => {
     expect(updated).not.toBe(original);
     expect(updated).toEqual({
       ...original,
-      background: { type: "image", imageUrl: "images/new-background.png" },
+      background: { type: "image", src: "images/new-background.png" },
     });
     expect(JSON.stringify(original)).toBe(before);
   });
@@ -384,10 +386,14 @@ describe("setSlideBackgroundGradient", () => {
     { label: "по умолчанию", angle: undefined, expectedAngle: 0 },
     { label: "нулевой", angle: 0, expectedAngle: 0 },
     { label: "переданный", angle: 45, expectedAngle: 45 },
+    { label: "максимальный", angle: 360, expectedAngle: 360 },
+    { label: "ограниченный снизу", angle: -5, expectedAngle: 0 },
+    { label: "ограниченный сверху", angle: 400, expectedAngle: 360 },
+    { label: "нулевой для NaN", angle: NaN, expectedAngle: 0 },
   ])("устанавливает градиент и $label угол", ({ angle, expectedAngle }) => {
     const original = createTestSlide("slide-1", {
       type: "image",
-      imageUrl: "images/background.png",
+      src: "images/background.png",
     });
     const before = JSON.stringify(original);
     const colors = ["#ff0000", "#00ff00", "#0000ff"];
@@ -398,12 +404,25 @@ describe("setSlideBackgroundGradient", () => {
       ...original,
       background: {
         type: "gradient",
+        gradientType: "linear",
         colors: colorsBefore,
         angle: expectedAngle,
       },
     });
     expect(JSON.stringify(original)).toBe(before);
     expect(colors).toEqual(colorsBefore);
+  });
+
+  it("сохраняет радиальный тип градиента и все цвета", () => {
+    const original = createTestSlide("slide-1");
+    const colors = ["#ff0000", "#00ff00", "#0000ff"];
+    const updated = setSlideBackgroundGradient(original, colors, 90, "radial");
+    expect(updated.background).toEqual({
+      type: "gradient",
+      gradientType: "radial",
+      colors,
+      angle: 90,
+    });
   });
 
   it("создаёт независимый массив цветов", () => {
@@ -424,14 +443,14 @@ describe("setSlideBackgroundGradient", () => {
 });
 
 describe("clearSlideBackground", () => {
-  it.each(backgrounds)("сбрасывает фон $type в белый цвет", (background) => {
+  it.each(backgrounds)("убирает фон $type", (background) => {
     const original = createTestSlide("slide-1", background);
     const before = JSON.stringify(original);
     const updated = clearSlideBackground(original);
     expect(updated).not.toBe(original);
     expect(updated).toEqual({
       ...original,
-      background: { type: "color", color: "#ffffff" },
+      background: { type: "none" },
     });
     expect(JSON.stringify(original)).toBe(before);
   });

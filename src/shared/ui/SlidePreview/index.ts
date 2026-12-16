@@ -1,1 +1,1 @@
-export { SlidePreview } from "./SlidePreview";
+export { SlidePreview, getBackgroundStyle } from "./SlidePreview";

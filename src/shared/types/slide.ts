@@ -7,6 +7,10 @@ type Slide = {
   objects: SlideObject[];
 };
 
+type BackgroundNone = {
+  type: "none";
+};
+
 type BackgroundColor = {
   type: "color";
   color: string;
@@ -14,15 +18,22 @@ type BackgroundColor = {
 
 type BackgroundImage = {
   type: "image";
-  imageUrl: string;
+  src: string;
 };
+
+type GradientType = "linear" | "radial";
 
 type BackgroundGradient = {
   type: "gradient";
+  gradientType?: GradientType;
   colors: string[];
   angle: number;
 };
 
-type Background = BackgroundColor | BackgroundImage | BackgroundGradient;
+type Background =
+  | BackgroundNone
+  | BackgroundColor
+  | BackgroundImage
+  | BackgroundGradient;
 
-export type { Slide, Background };
+export type { Slide, Background, GradientType };

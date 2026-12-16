@@ -2,6 +2,8 @@ import type { Slide } from "../types/slide";
 
 const slideWidth = 640;
 const slideHeight = 360;
+const imageBoxWidth = 300;
+const imageBoxHeight = 200;
 
 function findFreePosition(slide: Slide, width: number, height: number) {
   const centerX = (slideWidth - width) / 2;
@@ -29,7 +31,6 @@ function findFreePosition(slide: Slide, width: number, height: number) {
   }
 }
 
-// На заполненном слайде оставляем новый объект видимым со сдвигом от центра.
 function fallbackPosition(slide: Slide, width: number, height: number) {
   const offset = (slide.objects.length % 6) * 12;
   return {
@@ -45,10 +46,10 @@ function getTextBoxPosition(slide: Slide) {
 }
 
 function getImagePosition(slide: Slide, width: number, height: number) {
-  const scale = Math.min(slideWidth / width, slideHeight / height);
+  const scale = Math.min(imageBoxWidth / width, imageBoxHeight / height);
   const fitWidth = width * scale;
   const fitHeight = height * scale;
-  for (const fraction of [0.45, 0.4, 0.3, 0.2]) {
+  for (const fraction of [1, 0.9, 0.8, 0.6, 0.4]) {
     const position = findFreePosition(
       slide,
       fitWidth * fraction,
@@ -56,7 +57,7 @@ function getImagePosition(slide: Slide, width: number, height: number) {
     );
     if (position) return position;
   }
-  return fallbackPosition(slide, fitWidth * 0.3, fitHeight * 0.3);
+  return fallbackPosition(slide, fitWidth, fitHeight);
 }
 
 export { getTextBoxPosition, getImagePosition, slideWidth, slideHeight };

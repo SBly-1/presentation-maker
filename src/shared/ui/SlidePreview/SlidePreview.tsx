@@ -12,17 +12,17 @@ type SlidePreviewProps = {
 
 function getBackgroundStyle(background: Background): CSSProperties {
   switch (background.type) {
+    case "none":
+      return { backgroundColor: "#ffffff" };
     case "color":
-      return {
-        backgroundColor: background.color,
-      };
+      return { backgroundColor: background.color };
     case "image":
-      return {
-        backgroundImage: `url("${background.imageUrl}")`,
-      };
+      return { backgroundImage: `url("${background.src}")` };
     case "gradient":
       return {
-        backgroundImage: `linear-gradient(${background.angle}deg, ${background.colors.join(", ")})`,
+        backgroundImage: background.gradientType === "radial"
+          ? `radial-gradient(${background.colors.join(", ")})`
+          : `linear-gradient(${background.angle}deg, ${background.colors.join(", ")})`,
       };
   }
 }
@@ -44,4 +44,4 @@ function SlidePreview({ slide, editor }: SlidePreviewProps) {
   );
 }
 
-export { SlidePreview };
+export { SlidePreview, getBackgroundStyle };

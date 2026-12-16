@@ -11,7 +11,7 @@ function createDefaultSlide(name: string): Slide {
   return {
     id: generateId(),
     name,
-    background: { type: "color", color: "#ffffff" },
+    background: { type: "none" },
     objects: [],
   };
 }
@@ -52,7 +52,21 @@ function savePresentation(presentation: Presentation): string {
 }
 
 function loadPresentation(json: string): Presentation {
-  return JSON.parse(json) as Presentation;
+  const presentation = JSON.parse(json) as Presentation;
+  for (const slide of presentation.slides) {
+    const background = slide.background;
+    if (
+      background.type === "image" &&
+      "imageUrl" in background &&
+      typeof background.imageUrl === "string"
+    ) {
+      slide.background = {
+        type: "image",
+        src: background.src ?? background.imageUrl,
+      };
+    }
+  }
+  return presentation;
 }
 
 export {

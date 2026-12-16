@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import type { Slide } from "../../shared/types/slide";
 import type { TextObject } from "../../shared/types/objects";
@@ -16,6 +16,7 @@ type WorkspaceProps = {
   slide: Slide | undefined;
   selectedText: TextObject | undefined;
   onSelectText: (id: string | null) => void;
+  onSelectionChange: (hasSelection: boolean) => void;
   onSlideChange: (slide: Slide) => void;
 };
 
@@ -23,6 +24,7 @@ function Workspace({
   slide,
   selectedText,
   onSelectText,
+  onSelectionChange,
   onSlideChange,
 }: WorkspaceProps) {
   const workspaceRef = useRef<HTMLElement>(null);
@@ -40,6 +42,11 @@ function Workspace({
     !selectedText &&
     getSingleObject(selection)?.type !== "ImageObject";
   const selectedIds = textSelectionCleared ? [] : selection;
+  const hasSelection = selectedIds.length > 0;
+
+  useLayoutEffect(() => {
+    onSelectionChange(hasSelection);
+  }, [hasSelection, onSelectionChange]);
 
   function selectObjects(ids: string[]) {
     const single = getSingleObject(ids);

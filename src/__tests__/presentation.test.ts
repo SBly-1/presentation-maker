@@ -50,7 +50,7 @@ function createTestPresentation(): Presentation {
       {
         id: "slide-2",
         name: "Второй слайд",
-        background: { type: "image", imageUrl: "images/background.png" },
+        background: { type: "image", src: "images/background.png" },
         objects: [],
       },
     ],
@@ -68,10 +68,7 @@ describe("createPresentation", () => {
     expect(presentation.slides[0]?.id).not.toBe("");
     expect(presentation.slides[0]?.id).not.toBe(presentation.id);
     expect(presentation.slides[0]?.name).toBe("Слайд 1");
-    expect(presentation.slides[0]?.background).toEqual({
-      type: "color",
-      color: "#ffffff",
-    });
+    expect(presentation.slides[0]?.background).toEqual({ type: "none" });
     expect(presentation.slides[0]?.objects).toEqual([]);
   });
   it("создаёт независимые презентации", () => {
@@ -166,6 +163,33 @@ describe("savePresentation", () => {
 });
 
 describe("loadPresentation", () => {
+  it("переносит imageUrl старого фона в src, сохраняя объекты и градиент", () => {
+    const original = createTestPresentation();
+    const json = JSON.stringify({
+      ...original,
+      slides: [
+        original.slides[0],
+        {
+          ...original.slides[1],
+          background: { type: "image", imageUrl: "images/background.png" },
+        },
+      ],
+    });
+    const loaded = loadPresentation(json);
+    expect(loaded).toEqual(original);
+    expect(JSON.parse(savePresentation(loaded))).toEqual(original);
+  });
+
+  it("предпочитает src, если у фона есть оба поля", () => {
+    const original = createTestPresentation();
+    const json = JSON.stringify(original, (key, value) =>
+      key === "background" && value.type === "image"
+        ? { ...value, imageUrl: "images/old.png" }
+        : value,
+    );
+    expect(loadPresentation(json)).toEqual(original);
+  });
+
   it("загружает фон, текст и изображения из JSON", () => {
     const original = createTestPresentation();
     const json = JSON.stringify(original);
@@ -224,7 +248,7 @@ describe("addSlide", () => {
       false,
     );
     expect(newSlide?.name).toBe("Заключение");
-    expect(newSlide?.background).toEqual({ type: "color", color: "#ffffff" });
+    expect(newSlide?.background).toEqual({ type: "none" });
     expect(newSlide?.objects).toEqual([]);
     expect(JSON.stringify(original)).toBe(before);
   });
@@ -251,10 +275,7 @@ describe("addSlide", () => {
     expect(updated.name).toBe(original.name);
     expect(updated.slides.length).toBe(1);
     expect(updated.slides[0]?.name).toBe("Слайд 1");
-    expect(updated.slides[0]?.background).toEqual({
-      type: "color",
-      color: "#ffffff",
-    });
+    expect(updated.slides[0]?.background).toEqual({ type: "none" });
     expect(updated.slides[0]?.objects).toEqual([]);
     expect(JSON.stringify(original)).toBe(before);
   });

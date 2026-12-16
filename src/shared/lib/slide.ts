@@ -1,4 +1,4 @@
-import type { Slide } from "../types/slide";
+import type { GradientType, Slide } from "../types/slide";
 import type { Presentation } from "../types/presentation";
 import { createDefaultSlide, generateId } from "./presentation";
 
@@ -96,28 +96,37 @@ function setSlideBackgroundColor(slide: Slide, color: string): Slide {
   };
 }
 
-function setSlideBackgroundImage(slide: Slide, imageUrl: string): Slide {
+function setSlideBackgroundImage(slide: Slide, src: string): Slide {
   return {
     ...slide,
-    background: { type: "image", imageUrl },
+    background: { type: "image", src },
   };
 }
 
 function setSlideBackgroundGradient(
   slide: Slide,
   colors: string[],
-  angle?: number,
+  angle = 0,
+  gradientType: GradientType = "linear",
 ): Slide {
-  angle === undefined ? (angle = 0) : angle;
   return {
     ...slide,
-    background: { type: "gradient", colors: [...colors], angle },
+    background: {
+      type: "gradient",
+      gradientType,
+      colors: [...colors],
+      angle: Number.isNaN(angle) ? 0 : Math.min(360, Math.max(0, angle)),
+    },
   };
 }
 
 function clearSlideBackground(slide: Slide): Slide {
-  return setSlideBackgroundColor(slide, "#ffffff");
+  return {
+    ...slide,
+    background: { type: "none" },
+  };
 }
+
 export {
   addSlide,
   removeSlides,

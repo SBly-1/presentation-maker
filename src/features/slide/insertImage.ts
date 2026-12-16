@@ -1,12 +1,22 @@
 import type { Presentation } from "../../shared/types/presentation";
 import { addImageObject } from "../../shared/lib/objects";
 import { replaceSlide } from "../../shared/lib/presentation";
+import { setSlideBackgroundImage } from "../../shared/lib/slide";
 import { getImagePosition } from "../../shared/lib/slideLayout";
 
 type UploadedImage = { imageUrl: string; width: number; height: number };
+type ImageTarget = "object" | "background";
+type InsertImageParams = {
+  slideId: string;
+  image: UploadedImage;
+  target?: ImageTarget;
+};
 
 async function readImageFile(file: File): Promise<UploadedImage> {
-  // Встроенное изображение останется доступным и после сохранения в JSON.
+  if (!file.type.startsWith("image/") || file.size === 0) {
+    throw new Error("Выберите непустой файл изображения");
+  }
+
   const imageUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -14,6 +24,7 @@ async function readImageFile(file: File): Promise<UploadedImage> {
       else reject(new Error("Не удалось прочитать изображение"));
     };
     reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(new Error("Чтение изображения прервано"));
     reader.readAsDataURL(file);
   });
 
@@ -28,11 +39,13 @@ async function readImageFile(file: File): Promise<UploadedImage> {
 
 function insertImage(
   presentation: Presentation,
-  { slideId, image }: { slideId: string; image: UploadedImage },
+  { slideId, image, target = "object" }: InsertImageParams,
 ): Presentation {
-  // Пока читался файл, пользователь мог изменить слайд или удалить его.
   const slide = presentation.slides.find((item) => item.id === slideId);
   if (!slide) return presentation;
+  if (target === "background") {
+    return replaceSlide(presentation, setSlideBackgroundImage(slide, image.imageUrl));
+  }
   const { x, y, width, height } = getImagePosition(
     slide,
     image.width,
@@ -45,3 +58,4 @@ function insertImage(
 }
 
 export { readImageFile, insertImage };
+export type { ImageTarget };
