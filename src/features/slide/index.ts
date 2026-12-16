@@ -1,4 +1,2 @@
 export { SlideProperties } from "./SlideProperties";
-export { insertImage, readImageFile } from "./insertImage";
-export type { ImageTarget } from "./insertImage";
-export { insertText } from "./insertText";
+export { readImageFile } from "./readImageFile";

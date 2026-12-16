@@ -1,11 +1,12 @@
 import { useState } from "react";
-import type { EditPhase } from "../../editor";
-import type { GradientType, Slide } from "../../shared/types/slide";
+import type { EditPhase } from "../../view/editorView";
+import type { GradientType, Slide } from "../../domain/types/slide";
+import { deepClone } from "../../domain/lib/deepClone";
 import {
   clearSlideBackground,
   setSlideBackgroundColor,
   setSlideBackgroundGradient,
-} from "../../shared/lib/slide";
+} from "../../domain/lib/slide";
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { getBackgroundStyle } from "../../shared/ui/SlidePreview";
@@ -52,14 +53,16 @@ function BackgroundPanel({
   const gradient = background.type === "gradient" ? background : null;
   const gradientType = gradient?.gradientType ?? "linear";
   const defaultFirst = background.type === "color" ? color : "#b3e5fc";
-  const [first = defaultFirst, second = "#e9d5ff", ...rest] = gradient?.colors ?? [];
+  const [first = defaultFirst, second = "#e9d5ff"] = gradient?.colors ?? [];
   const angle = gradient?.angle ?? 135;
 
   function changeGradient(
     changes: { first?: string; second?: string; angle?: number; type?: GradientType },
     phase?: EditPhase,
   ) {
-    const colors = [changes.first ?? first, changes.second ?? second, ...rest];
+    const colors = deepClone(gradient?.colors ?? []);
+    colors[0] = changes.first ?? first;
+    colors[1] = changes.second ?? second;
     onSlideChange(
       setSlideBackgroundGradient(
         slide, colors, changes.angle ?? angle, changes.type ?? gradientType,

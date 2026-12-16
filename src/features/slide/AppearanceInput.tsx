@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import type { EditPhase } from "../../editor";
+import type { EditPhase } from "../../view/editorView";
 
 type AppearanceInputProps = {
   type: "color" | "range";

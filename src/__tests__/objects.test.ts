@@ -1,14 +1,17 @@
 import { describe, it, expect, vi } from "vitest";
+import { deepClone } from "../domain/lib/deepClone";
 import {
   addTextObject,
   addImageObject,
   removeObject,
+  removeObjects,
   moveObject,
+  moveObjectsBy,
   resizeObject,
   updateTextObjectContent,
   updateTextObjectStyle,
-} from "../shared/lib/objects";
-import type { Slide } from "../shared/types/slide";
+} from "../domain/lib/objects";
+import type { Slide } from "../domain/types/slide";
 
 function createTestSlide(): Slide {
   return {
@@ -203,10 +206,6 @@ describe("removeObject", () => {
     { objectId: "object-1", remainingIds: ["object-10", "object-2"] },
     { objectId: "object-10", remainingIds: ["object-1", "object-2"] },
     { objectId: "object-2", remainingIds: ["object-1", "object-10"] },
-    {
-      objectId: "object-100",
-      remainingIds: ["object-1", "object-10", "object-2"],
-    },
   ])(
     "удаляет только точное совпадение ID $objectId",
     ({ objectId, remainingIds }) => {
@@ -228,20 +227,59 @@ describe("removeObject", () => {
     },
   );
 
+  it("не меняет слайд при неизвестном ID", () => {
+    const original = createTestSlide();
+    expect(removeObject(original, "object-100")).toBe(original);
+  });
+
   it("позволяет удалить последний объект", () => {
     const original = createTestSlide();
-    original.objects = original.objects.slice(0, 1);
+    original.objects.length = 1;
     const before = JSON.stringify(original);
     const updated = removeObject(original, "object-1");
-    expect(updated).toEqual({ ...original, objects: [] });
+    const expected = createTestSlide();
+    expected.objects = [];
+    expect(updated).toEqual(expected);
     expect(JSON.stringify(original)).toBe(before);
   });
 
   it("обрабатывает пустой список объектов", () => {
-    const original = { ...createTestSlide(), objects: [] };
+    const original = createTestSlide();
+    original.objects = [];
     const before = JSON.stringify(original);
     expect(removeObject(original, "missing")).toEqual(original);
     expect(JSON.stringify(original)).toBe(before);
+  });
+});
+
+describe("Групповые операции", () => {
+  it("удаляет несколько объектов с учётом повторных и неизвестных ID", () => {
+    const original = createTestSlide();
+    const result = removeObjects(original, ["object-1", "object-1", "missing", "object-2"]);
+    expect(result.objects).toEqual([original.objects[1]]);
+    expect(result.objects[0]).not.toBe(original.objects[1]);
+    expect(result.background).not.toBe(original.background);
+    expect(original).toEqual(createTestSlide());
+  });
+
+  it("вычисляет общее смещение от исходных объектов", () => {
+    const original = createTestSlide();
+    const group = [original.objects[0]!, original.objects[1]!];
+    const moved = moveObjectsBy(original, group, 20, 50);
+    const result = moveObjectsBy(moved, group, -5, 8);
+    expect(result.objects[0]).toMatchObject({ x: 5, y: 28 });
+    expect(result.objects[1]).toMatchObject({ x: 35, y: 108 });
+    expect(result.objects[2]).toEqual(original.objects[2]);
+    expect(result.objects[2]).not.toBe(original.objects[2]);
+    expect(moved.objects[0]).toMatchObject({ x: 30, y: 70 });
+    expect(original).toEqual(createTestSlide());
+  });
+
+  it("не создаёт новую версию слайда для пустого выделения или нулевого сдвига", () => {
+    const original = createTestSlide();
+    expect(removeObjects(original, [])).toBe(original);
+    expect(moveObjectsBy(original, [], 10, 10)).toBe(original);
+    expect(moveObjectsBy(original, original.objects, 0, 0)).toBe(original);
   });
 });
 
@@ -273,7 +311,10 @@ describe("moveObject", () => {
         "object-2",
       ]);
       expect(updated.objects[index]).not.toBe(source);
-      expect(updated.objects[index]).toEqual({ ...source, x: newX, y: newY });
+      const expected = deepClone(source!);
+      expected.x = newX;
+      expected.y = newY;
+      expect(updated.objects[index]).toEqual(expected);
       expect(
         updated.objects.filter((object) => object.id !== objectId),
       ).toEqual(original.objects.filter((object) => object.id !== objectId));
@@ -302,7 +343,8 @@ describe("moveObject", () => {
   });
 
   it("обрабатывает пустой список объектов", () => {
-    const original = { ...createTestSlide(), objects: [] };
+    const original = createTestSlide();
+    original.objects = [];
     const before = JSON.stringify(original);
     expect(moveObject(original, "missing", 10, 20)).toBe(original);
     expect(JSON.stringify(original)).toBe(before);
@@ -343,11 +385,10 @@ describe("resizeObject", () => {
         "object-2",
       ]);
       expect(updated.objects[index]).not.toBe(source);
-      expect(updated.objects[index]).toEqual({
-        ...source,
-        width: newWidth,
-        height: newHeight,
-      });
+      const expected = deepClone(source!);
+      expected.width = newWidth;
+      expected.height = newHeight;
+      expect(updated.objects[index]).toEqual(expected);
       expect(
         updated.objects.filter((object) => object.id !== objectId),
       ).toEqual(original.objects.filter((object) => object.id !== objectId));
@@ -364,7 +405,8 @@ describe("resizeObject", () => {
   });
 
   it("обрабатывает пустой список объектов", () => {
-    const original = { ...createTestSlide(), objects: [] };
+    const original = createTestSlide();
+    original.objects = [];
     const before = JSON.stringify(original);
 
     expect(resizeObject(original, "missing", 100, 50)).toBe(original);
@@ -381,14 +423,11 @@ describe("updateTextObjectContent", () => {
       const updated = updateTextObjectContent(original, "object-2", text);
       expect(updated).not.toBe(original);
       expect(updated.objects).not.toBe(original.objects);
-      expect(updated).toEqual({
-        ...original,
-        objects: [
-          original.objects[0],
-          original.objects[1],
-          { ...original.objects[2], text },
-        ],
-      });
+      const expected = createTestSlide();
+      const target = expected.objects[2];
+      if (target?.type !== "TextObject") throw new Error("Ожидался текст");
+      target.text = text;
+      expect(updated).toEqual(expected);
       expect(JSON.stringify(original)).toBe(before);
     },
   );
@@ -431,12 +470,12 @@ describe("updateTextObjectStyle", () => {
       "object-2",
     ]);
     expect(updated.objects[index]).not.toBe(source);
-    expect(updated.objects[index]).toEqual({
-      ...source,
-      fontFamily: "Georgia",
-      fontSize: 36,
-      fontColor: "#abcdef",
-    });
+    const expected = deepClone(source);
+    if (expected?.type !== "TextObject") throw new Error("Ожидался текст");
+    expected.fontFamily = "Georgia";
+    expected.fontSize = 36;
+    expected.fontColor = "#abcdef";
+    expect(updated.objects[index]).toEqual(expected);
     expect(updated.objects.filter((object) => object.id !== objectId)).toEqual(
       original.objects.filter((object) => object.id !== objectId),
     );
@@ -467,11 +506,41 @@ describe("updateTextObjectStyle", () => {
   });
 
   it("обрабатывает пустой список объектов", () => {
-    const original = { ...createTestSlide(), objects: [] };
+    const original = createTestSlide();
+    original.objects = [];
     const before = JSON.stringify(original);
     expect(
       updateTextObjectStyle(original, "missing", "Georgia", 36, "#abcdef"),
     ).toBe(original);
     expect(JSON.stringify(original)).toBe(before);
+  });
+});
+
+describe("Независимость версий слайда", () => {
+  it("не оставляет общих объектов и цветов градиента при изменении слайда", () => {
+    const original = createTestSlide();
+    const versions = [
+      addTextObject(original, "Надпись", 0, 0, 50, 50, "Arial", 16, "#222222"),
+      addImageObject(original, "picture.png", 0, 0, 100, 50),
+      removeObject(original, "object-1"),
+      moveObject(original, "object-1", 80, 50),
+      resizeObject(original, "object-1", 200, 70),
+      updateTextObjectContent(original, "object-1", "Правка"),
+      updateTextObjectStyle(original, "object-1", "Arial", 36, "#222222"),
+    ];
+    for (const version of versions) {
+      const image = version.objects.find((object) => object.id === "object-10")!;
+      image.x = 555;
+      if (version.background.type !== "gradient") throw new Error("Ожидался градиент");
+      version.background.colors[0] = "#abcdef";
+      expect(original).toEqual(createTestSlide());
+    }
+  });
+
+  it("сохраняет версию при повторе положения, размера и оформления", () => {
+    const original = createTestSlide();
+    expect(moveObject(original, "object-1", 10, 20)).toBe(original);
+    expect(resizeObject(original, "object-1", 300, 80)).toBe(original);
+    expect(updateTextObjectStyle(original, "object-1", "Arial", 24, "#112233")).toBe(original);
   });
 });

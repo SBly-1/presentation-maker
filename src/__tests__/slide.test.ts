@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
+import { deepClone } from "../domain/lib/deepClone";
 import {
+  insertSlideAt,
   removeSlides,
   moveSlide,
   duplicateSlide,
@@ -7,9 +9,9 @@ import {
   setSlideBackgroundImage,
   setSlideBackgroundGradient,
   clearSlideBackground,
-} from "../shared/lib/slide";
-import type { Presentation } from "../shared/types/presentation";
-import type { Slide, Background } from "../shared/types/slide";
+} from "../domain/lib/slide";
+import type { Presentation } from "../domain/types/presentation";
+import type { Slide, Background } from "../domain/types/slide";
 
 function createTestSlide(
   id: string,
@@ -18,7 +20,7 @@ function createTestSlide(
   return {
     id,
     name: `Слайд ${id}`,
-    background: structuredClone(background),
+    background: deepClone(background),
     objects: [
       {
         id: `${id}-text`,
@@ -72,6 +74,26 @@ const backgrounds: Background[] = [
   { type: "gradient", colors: ["#ff0000", "#0000ff"], angle: 45 },
 ];
 
+describe("insertSlideAt", () => {
+  it.each([0, 1, 3])("вставляет пустой слайд в позицию %i", (index) => {
+    const original = createTestPresentation();
+    const updated = insertSlideAt(original, index);
+    expect(updated.slides[index]).toMatchObject({
+      name: "Слайд 4",
+      objects: [],
+      background: { type: "none" },
+    });
+    updated.slides.splice(index, 1);
+    expect(updated).toEqual(original);
+    expect(updated.slides[0]?.objects[0]).not.toBe(original.slides[0]?.objects[0]);
+  });
+
+  it.each([-1, 1.5, 50])("вставляет в конец при некорректном индексе %s", (index) => {
+    const updated = insertSlideAt(createTestPresentation(), index);
+    expect(updated.slides[3]?.name).toBe("Слайд 4");
+  });
+});
+
 describe("removeSlides", () => {
   it.each([
     {
@@ -109,10 +131,18 @@ describe("removeSlides", () => {
     ({ slideIds, remainingIds }) => {
       const original = createTestPresentation();
       const before = JSON.stringify(original);
-      const idsBefore = [...slideIds];
+      const idsBefore = deepClone(slideIds);
       const updated = removeSlides(original, slideIds);
-      expect(updated).not.toBe(original);
-      expect(updated.slides).not.toBe(original.slides);
+      if (remainingIds.length === original.slides.length) {
+        expect(updated).toBe(original);
+      } else {
+        expect(updated).not.toBe(original);
+        expect(updated.slides).not.toBe(original.slides);
+        for (const slide of updated.slides) {
+          const source = original.slides.find((item) => item.id === slide.id);
+          expect(slide.objects[0]).not.toBe(source?.objects[0]);
+        }
+      }
       expect(updated.id).toBe(original.id);
       expect(updated.name).toBe(original.name);
       expect(updated.slides.map((slide) => slide.id)).toEqual(remainingIds);
@@ -127,7 +157,8 @@ describe("removeSlides", () => {
   );
 
   it("обрабатывает презентацию без слайдов", () => {
-    const original = { ...createTestPresentation(), slides: [] };
+    const original = createTestPresentation();
+    original.slides = [];
     const before = JSON.stringify(original);
     const slideIds = ["missing"];
     const updated = removeSlides(original, slideIds);
@@ -175,6 +206,8 @@ describe("moveSlide", () => {
       expect(updated.id).toBe(original.id);
       expect(updated.name).toBe(original.name);
       expect(updated.slides.map((slide) => slide.id)).toEqual(expectedIds);
+      const source = original.slides.find((item) => item.id === slideId);
+      expect(updated.slides[newIndex]?.objects[0]).not.toBe(source?.objects[0]);
       expect(updated.slides).toEqual(
         expectedIds.map((id) =>
           original.slides.find((slide) => slide.id === id),
@@ -225,7 +258,8 @@ describe("moveSlide", () => {
   });
 
   it("обрабатывает презентацию без слайдов", () => {
-    const original = { ...createTestPresentation(), slides: [] };
+    const original = createTestPresentation();
+    original.slides = [];
     const before = JSON.stringify(original);
     expect(moveSlide(original, "missing", 0)).toBe(original);
     expect(JSON.stringify(original)).toBe(before);
@@ -260,19 +294,21 @@ describe("duplicateSlide", () => {
         original.slides.slice(index + 1),
       );
       expect(copy).not.toBe(source);
+      expect(updated.slides[index]).not.toBe(source);
+      expect(copy.background).not.toBe(updated.slides[index]?.background);
+      expect(copy.objects[0]).not.toBe(updated.slides[index]?.objects[0]);
       expect(copy.name).toBe(`${source.name} (копия)`);
       expect(copy.background).toEqual(source.background);
       expect(copy.background).not.toBe(source.background);
       expect(copy.objects).not.toBe(source.objects);
       expect(copy.objects.length).toBe(source.objects.length);
-      const originalIds = [
-        original.id,
-        ...original.slides.flatMap((slide) => [
-          slide.id,
-          ...slide.objects.map((object) => object.id),
-        ]),
-      ];
-      const copyIds = [copy.id, ...copy.objects.map((object) => object.id)];
+      const originalIds = [original.id];
+      for (const slide of original.slides) {
+        originalIds.push(slide.id);
+        for (const object of slide.objects) originalIds.push(object.id);
+      }
+      const copyIds = [copy.id];
+      for (const object of copy.objects) copyIds.push(object.id);
       for (const id of copyIds) {
         expect(typeof id).toBe("string");
         expect(id).not.toBe("");
@@ -282,7 +318,9 @@ describe("duplicateSlide", () => {
       for (const [objectIndex, sourceObject] of source.objects.entries()) {
         const copiedObject = copy.objects[objectIndex];
         expect(copiedObject).not.toBe(sourceObject);
-        expect(copiedObject).toEqual({ ...sourceObject, id: copiedObject?.id });
+        const expected = deepClone(sourceObject);
+        expected.id = copiedObject!.id;
+        expect(copiedObject).toEqual(expected);
       }
       if (
         copy.background.type === "gradient" &&
@@ -299,6 +337,7 @@ describe("duplicateSlide", () => {
       if (copiedObject !== undefined) {
         copiedObject.x = 999;
       }
+      expect(updated.slides[index]).toEqual(source);
       expect(JSON.stringify(original)).toBe(before);
     },
   );
@@ -343,7 +382,8 @@ describe("duplicateSlide", () => {
   });
 
   it("обрабатывает презентацию без слайдов", () => {
-    const original = { ...createTestPresentation(), slides: [] };
+    const original = createTestPresentation();
+    original.slides = [];
     const before = JSON.stringify(original);
     expect(duplicateSlide(original, "missing")).toBe(original);
     expect(JSON.stringify(original)).toBe(before);
@@ -356,10 +396,8 @@ describe("setSlideBackgroundColor", () => {
     const before = JSON.stringify(original);
     const updated = setSlideBackgroundColor(original, "#00ff00");
     expect(updated).not.toBe(original);
-    expect(updated).toEqual({
-      ...original,
-      background: { type: "color", color: "#00ff00" },
-    });
+    expect(updated).toEqual(createTestSlide("slide-1", { type: "color", color: "#00ff00" }));
+    expect(updated.objects[0]).not.toBe(original.objects[0]);
     expect(JSON.stringify(original)).toBe(before);
   });
 });
@@ -373,10 +411,11 @@ describe("setSlideBackgroundImage", () => {
       "images/new-background.png",
     );
     expect(updated).not.toBe(original);
-    expect(updated).toEqual({
-      ...original,
-      background: { type: "image", src: "images/new-background.png" },
-    });
+    expect(updated).toEqual(createTestSlide("slide-1", {
+      type: "image",
+      src: "images/new-background.png",
+    }));
+    expect(updated.objects[0]).not.toBe(original.objects[0]);
     expect(JSON.stringify(original)).toBe(before);
   });
 });
@@ -397,18 +436,16 @@ describe("setSlideBackgroundGradient", () => {
     });
     const before = JSON.stringify(original);
     const colors = ["#ff0000", "#00ff00", "#0000ff"];
-    const colorsBefore = [...colors];
+    const colorsBefore = deepClone(colors);
     const updated = setSlideBackgroundGradient(original, colors, angle);
     expect(updated).not.toBe(original);
-    expect(updated).toEqual({
-      ...original,
-      background: {
-        type: "gradient",
-        gradientType: "linear",
-        colors: colorsBefore,
-        angle: expectedAngle,
-      },
-    });
+    expect(updated).toEqual(createTestSlide("slide-1", {
+      type: "gradient",
+      gradientType: "linear",
+      colors: colorsBefore,
+      angle: expectedAngle,
+    }));
+    expect(updated.objects[0]).not.toBe(original.objects[0]);
     expect(JSON.stringify(original)).toBe(before);
     expect(colors).toEqual(colorsBefore);
   });
@@ -429,7 +466,7 @@ describe("setSlideBackgroundGradient", () => {
     const original = createTestSlide("slide-1");
     const before = JSON.stringify(original);
     const colors = ["#ff0000", "#0000ff"];
-    const colorsBefore = [...colors];
+    const colorsBefore = deepClone(colors);
     const updated = setSlideBackgroundGradient(original, colors, 90);
     if (updated.background.type !== "gradient") {
       throw new Error("Ожидался градиентный фон");
@@ -443,15 +480,28 @@ describe("setSlideBackgroundGradient", () => {
 });
 
 describe("clearSlideBackground", () => {
-  it.each(backgrounds)("убирает фон $type", (background) => {
+  const filled = backgrounds.filter((background) => background.type !== "none");
+  it.each(filled)("убирает фон $type", (background) => {
     const original = createTestSlide("slide-1", background);
     const before = JSON.stringify(original);
     const updated = clearSlideBackground(original);
     expect(updated).not.toBe(original);
-    expect(updated).toEqual({
-      ...original,
-      background: { type: "none" },
-    });
+    expect(updated).toEqual(createTestSlide("slide-1", { type: "none" }));
+    expect(updated.objects[0]).not.toBe(original.objects[0]);
     expect(JSON.stringify(original)).toBe(before);
+  });
+});
+
+describe("Повторная установка фона", () => {
+  it("сохраняет слайд при повторе тех же настроек", () => {
+    const original = createTestSlide("slide-1");
+    const empty = clearSlideBackground(original);
+    const image = setSlideBackgroundImage(original, "photo.png");
+    const gradient = setSlideBackgroundGradient(original, ["#111111", "#222222"], 360);
+    expect(clearSlideBackground(empty)).toBe(empty);
+    expect(setSlideBackgroundColor(original, "#ffffff")).toBe(original);
+    expect(setSlideBackgroundImage(image, "photo.png")).toBe(image);
+    expect(setSlideBackgroundGradient(gradient, ["#111111", "#222222"], 400)).toBe(gradient);
+    expect(setSlideBackgroundGradient(gradient, ["#111111", "#333333"], 360)).not.toBe(gradient);
   });
 });

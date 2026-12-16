@@ -1,5 +1,5 @@
-import type { Presentation } from "../../shared/types/presentation";
-import { savePresentation } from "../../shared/lib/presentation";
+import type { Presentation } from "../../domain/types/presentation";
+import { savePresentation } from "../../domain/lib/presentation";
 import { presentationFileName } from "./presentationFileName";
 
 function downloadPresentation(presentation: Presentation): void {

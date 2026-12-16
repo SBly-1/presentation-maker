@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import type { EditPhase } from "../../editor";
-import type { TextObject } from "../../shared/types/objects";
+import { useEffect, useRef, useState } from "react";
+import type { EditPhase } from "../../view/editorView";
+import type { TextObject } from "../../domain/types/objects";
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { TextInput } from "../../shared/ui/TextInput";
@@ -17,18 +17,27 @@ type TextStylePanelProps = {
 };
 
 function TextStylePanel({ text, onChange }: TextStylePanelProps) {
-  const [family, setFamily] = useState(text.fontFamily);
-  const [sizeInput, setSizeInput] = useState(String(text.fontSize));
+  const [incompleteSize, setIncompleteSize] = useState<string | null>(null);
+  const initialSize = useRef<number | null>(null);
 
   useEffect(() => {
-    setFamily(text.fontFamily);
-    setSizeInput(String(text.fontSize));
-  }, [text.id, text.fontFamily, text.fontSize]);
+    setIncompleteSize(null);
+  }, [text.id, text.fontSize]);
 
   function changeSize(value: string, mode: "input" | "commit") {
     const size = readFontSize(value, mode);
-    setSizeInput(mode === "input" ? value : String(size ?? text.fontSize));
-    if (size !== null && size !== text.fontSize) onChange({ fontSize: size });
+    setIncompleteSize(mode === "input" && size === null ? value : null);
+    if (mode === "commit" && initialSize.current !== null) {
+      const original = initialSize.current;
+      initialSize.current = null;
+      if (size === original || size === null) {
+        onChange({}, "cancel");
+        return;
+      }
+    }
+    if (size !== null) {
+      onChange({ fontSize: size }, mode === "input" ? "preview" : "commit");
+    }
   }
 
   return (
@@ -37,12 +46,8 @@ function TextStylePanel({ text, onChange }: TextStylePanelProps) {
         <select
           name="fontFamily"
           aria-label="Шрифт"
-          value={family}
-          onChange={(event) => {
-            const fontFamily = event.currentTarget.value;
-            setFamily(fontFamily);
-            onChange({ fontFamily });
-          }}
+          value={text.fontFamily}
+          onChange={(event) => onChange({ fontFamily: event.currentTarget.value })}
         >
           {fontFamilies.map((font) => (
             <option key={font} value={font} style={{ fontFamily: font }}>
@@ -68,9 +73,12 @@ function TextStylePanel({ text, onChange }: TextStylePanelProps) {
         className={styles.size}
         min={minFontSize}
         max={maxFontSize}
-        value={sizeInput}
+        value={incompleteSize ?? String(text.fontSize)}
+        onFocus={() => {
+          initialSize.current = text.fontSize;
+        }}
         onChange={(value) => changeSize(value, "input")}
-        onBlur={() => changeSize(sizeInput, "commit")}
+        onBlur={(event) => changeSize(event.currentTarget.value, "commit")}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}

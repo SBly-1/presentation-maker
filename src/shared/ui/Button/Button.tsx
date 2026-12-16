@@ -7,7 +7,7 @@ function Button({ type = "button", className = "", ...props }: ButtonProps) {
   return (
     <button
       type={type}
-      className={`${styles.button} ${className}`}
+      className={[styles.button, className].filter(Boolean).join(" ")}
       {...props}
     />
   );

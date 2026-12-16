@@ -44,4 +44,5 @@ textarea.textObject::placeholder {
 
 .imageObject {
   position: absolute;
+  object-fit: contain;
 }

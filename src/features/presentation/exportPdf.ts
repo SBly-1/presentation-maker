@@ -1,5 +1,5 @@
-import { slideHeight, slideWidth } from "../../shared/lib/slideLayout";
-import type { Presentation } from "../../shared/types/presentation";
+import { slideHeight, slideWidth } from "../../domain/lib/slideLayout";
+import type { Presentation } from "../../domain/types/presentation";
 import { presentationFileName } from "./presentationFileName";
 
 async function exportPdf(presentation: Presentation, signal: AbortSignal): Promise<void> {

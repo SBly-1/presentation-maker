@@ -1,21 +1,21 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import type { KeyboardEvent, MouseEvent } from "react";
-import type { Slide } from "../../shared/types/slide";
-import type { TextObject } from "../../shared/types/objects";
-import {
-  removeObject,
-  resizeObject,
-  updateTextObjectContent,
-} from "../../shared/lib/objects";
+import { useCallback } from "react";
+import type { KeyboardEvent } from "react";
+import type { Slide } from "../../domain/types/slide";
+import type { TextObject } from "../../domain/types/objects";
+import { removeObject, removeObjects } from "../../domain/lib/objects";
+import { slideHeight, slideWidth } from "../../domain/lib/slideLayout";
 import { SlidePreview } from "../../shared/ui/SlidePreview";
-import { slideHeight, slideWidth } from "../../shared/lib/slideLayout";
 import { useObjectDrag } from "./useObjectDrag";
+import { useObjectMove } from "./useObjectMove";
+import { useObjectResize } from "./useObjectResize";
+import { useObjectSelection } from "./useObjectSelection";
 import styles from "./Workspace.module.css";
 
 type WorkspaceProps = {
   slide: Slide | undefined;
   selectedText: TextObject | undefined;
   onSelectText: (id: string | null) => void;
+  onTextChange: (id: string, text: string) => void;
   onSelectionChange: (hasSelection: boolean) => void;
   onSlideChange: (slide: Slide) => void;
   onAutoResize: (slide: Slide) => void;
@@ -25,70 +25,33 @@ function Workspace({
   slide,
   selectedText,
   onSelectText,
+  onTextChange,
   onSelectionChange,
   onSlideChange,
   onAutoResize,
 }: WorkspaceProps) {
-  const workspaceRef = useRef<HTMLElement>(null);
-  const [selection, setSelection] = useState<string[]>([]);
-  const drag = useObjectDrag(slide, onSlideChange);
+  const {
+    workspaceRef,
+    focusWorkspace,
+    selectedIds,
+    selectObject,
+    clearSelection,
+    handleObjectClick,
+  } = useObjectSelection(slide, selectedText, onSelectText, onSelectionChange);
+  const drag = useObjectDrag(slide, onSlideChange, focusWorkspace);
+  const handleObjectMouseDown = useObjectMove(slide, selectedIds, selectObject, drag.startDrag);
+  const { handleResizeStart, handleTextHeight } = useObjectResize(
+    slide, selectedText, onAutoResize, drag.startDrag,
+  );
   const displayedSlide = drag.preview ?? slide;
 
-  function getSingleObject(ids: string[]) {
-    if (ids.length !== 1) return;
-    return slide?.objects.find((object) => object.id === ids[0]);
-  }
-
-  const textSelectionCleared =
-    selection.length === 1 &&
-    !selectedText &&
-    getSingleObject(selection)?.type !== "ImageObject";
-  const selectedIds = textSelectionCleared
-    ? []
-    : selection.filter((id) => slide?.objects.some((object) => object.id === id));
-  const hasSelection = selectedIds.length > 0;
-
-  useLayoutEffect(() => {
-    onSelectionChange(hasSelection);
-  }, [hasSelection, onSelectionChange]);
-
-  function selectObjects(ids: string[]) {
-    const single = getSingleObject(ids);
-    setSelection(ids);
-    onSelectText(single?.type === "TextObject" ? single.id : null);
-  }
-
-  function handleObjectClick(id: string, shiftKey: boolean) {
-    workspaceRef.current?.focus({ preventScroll: true });
-    if (!shiftKey) {
-      selectObjects([id]);
-    } else if (selectedIds.includes(id)) {
-      selectObjects(selectedIds.filter((selectedId) => selectedId !== id));
-    } else {
-      const previous = selectedText?.text.trim() === "" ? [] : selectedIds;
-      selectObjects([...previous, id]);
-    }
-  }
-
-  function handleObjectMouseDown(id: string, event: MouseEvent<HTMLElement>) {
-    if (!slide) return;
-    const selected = selectedIds.includes(id);
-    if (event.shiftKey && !selected) return;
-    const ids = selected ? selectedIds : [id];
-    workspaceRef.current?.focus({ preventScroll: true });
-    if (!selected) selectObjects(ids);
-    drag.startDrag(event, {
-      type: "move",
-      objects: slide.objects.filter((object) => ids.includes(object.id)),
-    });
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.nativeEvent.isComposing || !slide || !selectedIds.length) return;
+  const handleKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
+    const first = selectedIds[0];
+    if (event.nativeEvent.isComposing || !slide || first === undefined) return;
     if (event.key === "Escape") {
       drag.cancelDrag();
-      workspaceRef.current?.focus({ preventScroll: true });
-      selectObjects([]);
+      focusWorkspace();
+      clearSelection();
       return;
     }
     if (event.target !== event.currentTarget) return;
@@ -96,24 +59,12 @@ function Workspace({
 
     event.preventDefault();
     drag.cancelDrag();
-    onSlideChange(selectedIds.reduce(removeObject, slide));
-    selectObjects([]);
-  }
-
-  function handleTextChange(id: string, text: string) {
-    if (!slide) return;
-    onSlideChange(updateTextObjectContent(slide, id, text));
-  }
-
-  function handleTextHeight(contentHeight: number) {
-    if (!slide || !selectedText) return;
-    const height = Math.min(contentHeight, slideHeight - selectedText.y);
-    if (height > selectedText.height) {
-      onAutoResize(
-        resizeObject(slide, selectedText.id, selectedText.width, height),
-      );
-    }
-  }
+    const updated = selectedIds.length === 1
+      ? removeObject(slide, first)
+      : removeObjects(slide, selectedIds);
+    onSlideChange(updated);
+    clearSelection();
+  }, [slide, selectedIds, drag.cancelDrag, focusWorkspace, clearSelection, onSlideChange]);
 
   return (
     <main
@@ -123,7 +74,7 @@ function Workspace({
       onMouseDownCapture={drag.onMouseDownCapture}
       onClickCapture={drag.preventClickAfterDrag}
       onDoubleClickCapture={drag.preventClickAfterDrag}
-      onClick={() => selectObjects([])}
+      onClick={clearSelection}
       onKeyDown={handleKeyDown}
     >
       {displayedSlide ? (
@@ -134,8 +85,8 @@ function Workspace({
               selectedIds,
               onObjectMouseDown: handleObjectMouseDown,
               onObjectClick: handleObjectClick,
-              onTextFocus: (id) => selectObjects([id]),
-              onChange: handleTextChange,
+              onTextFocus: selectObject,
+              onChange: onTextChange,
               onMeasure: handleTextHeight,
             }}
           />
@@ -152,13 +103,7 @@ function Workspace({
                   left: `${(right / slideWidth) * 100}%`,
                   top: `${(bottom / slideHeight) * 100}%`,
                 }}
-                onMouseDown={(event) => {
-                  if (event.button !== 0) return;
-                  event.preventDefault();
-                  event.stopPropagation();
-                  workspaceRef.current?.focus({ preventScroll: true });
-                  drag.startDrag(event, { type: "resize", object });
-                }}
+                onMouseDown={(event) => handleResizeStart(object, event)}
                 onClick={(event) => event.stopPropagation()}
               />
             );

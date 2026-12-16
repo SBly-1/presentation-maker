@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import type { Presentation } from "../../shared/types/presentation";
+import type { Presentation } from "../../domain/types/presentation";
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { SlidePreview } from "../../shared/ui/SlidePreview";

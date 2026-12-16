@@ -1,10 +1,11 @@
-import type { Presentation } from "../../shared/types/presentation";
+import type { Slide } from "../../domain/types/slide";
 import { Button } from "../../shared/ui/Button";
 import styles from "./SlideList.module.css";
 import { SlidePreview } from "../../shared/ui/SlidePreview";
 
 type SlideListProps = {
-  presentation: Presentation;
+  slides: Slide[];
+  draftSlide: Slide | null;
   activeSlideId: string | null;
   onSelectSlide: (slideId: string) => void;
   menuSlideId: string | undefined;
@@ -12,15 +13,16 @@ type SlideListProps = {
 };
 
 function SlideList({
-  presentation,
+  slides,
+  draftSlide,
   activeSlideId,
   onSelectSlide,
   menuSlideId,
   onOpenMenu,
 }: SlideListProps) {
   return (
-    <aside className={styles.slideList}>
-      {presentation.slides.map((slide, index) => (
+    <aside className={styles.slideList} aria-label="Слайды">
+      {slides.map((slide, index) => (
         <Button
           key={slide.id}
           className={styles.slideItem}
@@ -41,7 +43,7 @@ function SlideList({
           }}
         >
           <span>{index + 1}</span>
-          <SlidePreview slide={slide} />
+          <SlidePreview slide={slide.id === draftSlide?.id ? draftSlide : slide} />
         </Button>
       ))}
     </aside>

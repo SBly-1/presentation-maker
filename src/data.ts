@@ -1,10 +1,10 @@
-import type { Presentation } from "./shared/types/presentation";
-import { createPresentation } from "./shared/lib/presentation";
-import { addTextObject } from "./shared/lib/objects";
-import { addSlide, setSlideBackgroundColor } from "./shared/lib/slide";
+import type { Presentation } from "./domain/types/presentation";
+import { createDefaultSlide, createPresentation } from "./domain/lib/presentation";
+import { addTextObject } from "./domain/lib/objects";
+import { setSlideBackgroundColor } from "./domain/lib/slide";
 
 function createTestPresentation(): Presentation {
-  let presentation = createPresentation("Тестовая презентация");
+  const presentation = createPresentation("Тестовая презентация");
   let slide1 = presentation.slides[0];
   if (slide1 === undefined) {
     throw new Error("В новой презентации отсутствует первый слайд");
@@ -33,11 +33,7 @@ function createTestPresentation(): Presentation {
     "#666666",
   );
 
-  presentation = addSlide(presentation, "Список");
-  let slide2 = presentation.slides[1];
-  if (slide2 === undefined) {
-    throw new Error("После добавления отсутствует второй слайд");
-  }
+  let slide2 = createDefaultSlide("Список");
   slide2 = setSlideBackgroundColor(slide2, "#ffffff");
   slide2 = addTextObject(
     slide2,
@@ -84,11 +80,7 @@ function createTestPresentation(): Presentation {
     "#333333",
   );
 
-  presentation = addSlide(presentation, "Итоги");
-  let slide3 = presentation.slides[2];
-  if (slide3 === undefined) {
-    throw new Error("После добавления отсутствует третий слайд");
-  }
+  let slide3 = createDefaultSlide("Итоги");
   slide3 = setSlideBackgroundColor(slide3, "#e8f5e9");
   slide3 = addTextObject(
     slide3,
@@ -113,7 +105,8 @@ function createTestPresentation(): Presentation {
     "#4caf50",
   );
 
-  return { ...presentation, slides: [slide1, slide2, slide3] };
+  presentation.slides = [slide1, slide2, slide3];
+  return presentation;
 }
 
 export { createTestPresentation };

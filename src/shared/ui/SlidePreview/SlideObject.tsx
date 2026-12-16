@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useEffectEvent } from "react";
-import type { MouseEvent } from "react";
-import type { SlideObject as SlideObjectModel } from "../../types/objects";
+import type { CSSProperties, MouseEvent } from "react";
+import type { SlideObject as SlideObjectModel } from "../../../domain/types/objects";
 import { TextInput } from "../TextInput";
 import styles from "./SlideObject.module.css";
 
@@ -19,7 +19,7 @@ type SlideObjectProps = {
 };
 
 function SlideObject({ object, editor }: SlideObjectProps) {
-  const position = {
+  const style: CSSProperties = {
     left: object.x,
     top: object.y,
     width: object.width,
@@ -53,15 +53,12 @@ function SlideObject({ object, editor }: SlideObjectProps) {
 
   switch (object.type) {
     case "TextObject": {
-      const textStyle = {
-        ...position,
-        fontFamily: object.fontFamily,
-        fontSize: object.fontSize,
-        color: object.fontColor,
-      };
+      style.fontFamily = object.fontFamily;
+      style.fontSize = object.fontSize;
+      style.color = object.fontColor;
       if (!editor) {
         return (
-          <span className={styles.textObject} style={textStyle}>
+          <span className={styles.textObject} style={style}>
             {object.text}
           </span>
         );
@@ -70,7 +67,7 @@ function SlideObject({ object, editor }: SlideObjectProps) {
         <TextInput
           multiline
           className={styles.textObject}
-          style={textStyle}
+          style={style}
           aria-label="Текст на слайде"
           placeholder="Введите текст"
           autoFocus={object.text === ""}
@@ -94,7 +91,7 @@ function SlideObject({ object, editor }: SlideObjectProps) {
       return (
         <img
           className={styles.imageObject}
-          style={position}
+          style={style}
           data-selected={selected}
           onMouseDown={editor && handleMouseDown}
           onClick={editor && handleClick}

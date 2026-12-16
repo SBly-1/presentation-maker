@@ -1,21 +1,15 @@
-import { moveObject, resizeObject } from "../../shared/lib/objects";
-import { slideHeight, slideWidth } from "../../shared/lib/slideLayout";
-import type { SlideObject } from "../../shared/types/objects";
-import type { Slide } from "../../shared/types/slide";
+import { moveObject, moveObjectsBy, resizeObject } from "./objects";
+import { slideHeight, slideWidth } from "./slideLayout";
+import type { SlideObject } from "../types/objects";
+import type { Slide } from "../types/slide";
 
-type MousePosition = Pick<MouseEvent, "clientX" | "clientY">;
-type SlideBounds = Pick<DOMRect, "left" | "top" | "width" | "height">;
-type Point = { x: number; y: number };
+type Point = {
+  x: number;
+  y: number;
+};
 
 const minVisibleSize = 12;
 const minObjectSize = 30;
-
-function toSlidePoint(mouse: MousePosition, bounds: SlideBounds): Point {
-  return {
-    x: ((mouse.clientX - bounds.left) * slideWidth) / bounds.width,
-    y: ((mouse.clientY - bounds.top) * slideHeight) / bounds.height,
-  };
-}
 
 function moveObjects(
   slide: Slide,
@@ -36,10 +30,11 @@ function moveObjects(
   }
 
   if (dx === 0 && dy === 0) return slide;
-  return objects.reduce(
-    (result, object) => moveObject(result, object.id, object.x + dx, object.y + dy),
-    slide,
-  );
+  const first = objects[0];
+  if (objects.length === 1 && first) {
+    return moveObject(slide, first.id, first.x + dx, first.y + dy);
+  }
+  return moveObjectsBy(slide, objects, dx, dy);
 }
 
 function resizeFromCorner(
@@ -63,4 +58,5 @@ function resizeFromCorner(
   return resizeObject(slide, object.id, width, height);
 }
 
-export { moveObjects, resizeFromCorner, toSlidePoint };
+export { moveObjects, resizeFromCorner };
+export type { Point };

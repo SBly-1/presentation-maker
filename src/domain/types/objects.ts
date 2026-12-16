@@ -13,6 +13,7 @@ type TextObject = BaseObject & {
   fontSize: number;
   fontColor: string;
 };
+
 type ImageObject = BaseObject & {
   type: "ImageObject";
   imageUrl: string;

@@ -15,10 +15,15 @@ function handleHistoryKey(event: KeyboardEvent): void {
 }
 
 function useHistoryUI() {
-  const [history, setHistory] = useState(getHistoryState);
+  const [{ canUndo, canRedo }, setHistory] = useState(getHistoryState);
 
   useEffect(() => {
-    const unsubscribe = addEditorChangeHandler(() => setHistory(getHistoryState()));
+    const unsubscribe = addEditorChangeHandler(() => {
+      const next = getHistoryState();
+      setHistory((current) =>
+        current.canUndo === next.canUndo && current.canRedo === next.canRedo ? current : next,
+      );
+    });
     document.addEventListener("keydown", handleHistoryKey);
     return () => {
       unsubscribe();
@@ -26,7 +31,7 @@ function useHistoryUI() {
     };
   }, []);
 
-  return { ...history, onUndo: undo, onRedo: redo };
+  return { canUndo, canRedo, onUndo: undo, onRedo: redo };
 }
 
 export { useHistoryUI };

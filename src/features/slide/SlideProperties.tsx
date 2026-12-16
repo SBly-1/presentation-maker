@@ -1,7 +1,7 @@
-import type { EditPhase } from "../../editor";
-import type { TextObject } from "../../shared/types/objects";
-import type { Slide } from "../../shared/types/slide";
-import { updateTextObjectStyle } from "../../shared/lib/objects";
+import type { EditPhase } from "../../view/editorView";
+import type { TextObject } from "../../domain/types/objects";
+import type { Slide } from "../../domain/types/slide";
+import { updateTextObjectStyle } from "../../domain/lib/objects";
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { BackgroundPanel } from "./BackgroundPanel";
@@ -32,9 +32,14 @@ function SlideProperties({
 }: SlidePropertiesProps) {
   function handleStyleChange(changes: Partial<TextStyle>, phase?: EditPhase): void {
     if (!selectedText) return;
-    const { fontFamily, fontSize, fontColor } = { ...selectedText, ...changes };
     onSlideChange(
-      updateTextObjectStyle(slide, selectedText.id, fontFamily, fontSize, fontColor),
+      updateTextObjectStyle(
+        slide,
+        selectedText.id,
+        changes.fontFamily ?? selectedText.fontFamily,
+        changes.fontSize ?? selectedText.fontSize,
+        changes.fontColor ?? selectedText.fontColor,
+      ),
       phase,
     );
   }

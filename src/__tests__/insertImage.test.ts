@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { insertImage, readImageFile } from "../features/slide/insertImage";
+import { insertImage } from "../domain/lib/insertImage";
+import { readImageFile } from "../features/slide/readImageFile";
 import {
   createPresentation,
   loadPresentation,
   savePresentation,
-} from "../shared/lib/presentation";
-import { addSlide, removeSlides } from "../shared/lib/slide";
+} from "../domain/lib/presentation";
+import { addSlide, removeSlides } from "../domain/lib/slide";
 
 const image = { imageUrl: "data:image/png;base64,iVBORw0KGgo=", width: 1200, height: 800 };
 
@@ -32,7 +33,7 @@ describe("Вставка изображения", () => {
   ])("центрирует изображение %i × %i без искажений", (w, h, x, y, width, height) => {
     const result = insertImage(presentation, {
       slideId,
-      image: { ...image, width: w, height: h },
+      image: { imageUrl: image.imageUrl, width: w, height: h },
     });
     expect(result.slides[0]!.objects[0]).toMatchObject({
       type: "ImageObject",
@@ -45,7 +46,8 @@ describe("Вставка изображения", () => {
   it("добавляет картинку на исходный слайд и сохраняет её в JSON", () => {
     const current = addSlide(presentation);
     const result = insertImage(current, { slideId, image });
-    expect(result.slides[1]).toBe(current.slides[1]);
+    expect(result.slides[1]).toEqual(current.slides[1]);
+    expect(result.slides[1]).not.toBe(current.slides[1]);
     const restored = loadPresentation(savePresentation(result));
     expect(restored.slides[0]!.objects[0]).toMatchObject({ imageUrl: image.imageUrl });
   });
@@ -67,8 +69,10 @@ describe("Вставка изображения", () => {
   it("сохраняет фон исходного слайда отдельно от его объектов", () => {
     const current = addSlide(insertImage(presentation, { slideId, image }));
     const result = insertImage(current, { slideId, image, target: "background" });
-    expect(result.slides[0]!.objects).toBe(current.slides[0]!.objects);
-    expect(result.slides[1]).toBe(current.slides[1]);
+    expect(result.slides[0]!.objects).toEqual(current.slides[0]!.objects);
+    expect(result.slides[0]!.objects).not.toBe(current.slides[0]!.objects);
+    expect(result.slides[1]).toEqual(current.slides[1]);
+    expect(result.slides[1]).not.toBe(current.slides[1]);
     expect(current.slides[0]!.background).toEqual({ type: "none" });
     const restored = loadPresentation(savePresentation(result));
     expect(restored.slides[0]!.background).toEqual({ type: "image", src: image.imageUrl });

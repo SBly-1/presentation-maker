@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { exportPdf } from "../features/presentation";
-import type { Presentation } from "../shared/types/presentation";
+import type { Presentation } from "../domain/types/presentation";
 
 function usePdfExport() {
   const [request, setRequest] = useState<Presentation | null>(null);

@@ -15,7 +15,7 @@ type TextInputProps = (InputProps | TextareaProps) & {
 };
 
 function TextInput({ className = "", onChange, ...props }: TextInputProps) {
-  const classes = `${styles.input} ${className}`;
+  const classes = [styles.input, className].filter(Boolean).join(" ");
 
   function handleChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     onChange(event.currentTarget.value);

@@ -1,8 +1,8 @@
 import { setPreviewSlideIndex } from "../editor";
-import type { EditorView } from "../editor";
+import type { EditorView } from "../view/editorView";
 import { usePdfExport } from "../hooks/usePdfExport";
 import { EditorPage } from "../pages/EditorPage";
-import type { Presentation } from "../shared/types/presentation";
+import type { Presentation } from "../domain/types/presentation";
 import { PreviewOverlay } from "../widgets/PreviewOverlay";
 import "./App.module.css";
 

@@ -3,7 +3,7 @@ import { createTestPresentation } from "../data";
 import { exportPdf } from "../features/presentation/exportPdf";
 import { presentationFileName } from "../features/presentation/presentationFileName";
 import { renderSlide } from "../features/presentation/renderSlide";
-import { slideHeight, slideWidth } from "../shared/lib/slideLayout";
+import { slideHeight, slideWidth } from "../domain/lib/slideLayout";
 
 const pdf = vi.hoisted(() => ({
   addPage: vi.fn(),
@@ -43,7 +43,7 @@ describe("Экспорт PDF", () => {
   });
 
   it("не создаёт пустой PDF без слайдов", async () => {
-    await exportPdf({ ...presentation, slides: [] }, new AbortController().signal);
+    await exportPdf({ id: presentation.id, name: presentation.name, slides: [] }, new AbortController().signal);
     expect(renderSlide).not.toHaveBeenCalled();
     expect(pdf.save).not.toHaveBeenCalled();
   });

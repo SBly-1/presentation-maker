@@ -1,31 +1,21 @@
-import type { Presentation } from "./shared/types/presentation";
-import type { Slide } from "./shared/types/slide";
-import { removeObject } from "./shared/lib/objects";
-import { replaceSlide } from "./shared/lib/presentation";
+import { deepClone } from "./domain/lib/deepClone";
+import { removeObject, updateTextObjectContent } from "./domain/lib/objects";
+import { replaceSlide, updatePresentationName } from "./domain/lib/presentation";
+import { sameContent } from "./domain/lib/sameContent";
+import type { Presentation } from "./domain/types/presentation";
+import type { Slide } from "./domain/types/slide";
+import { createEditorView, selectWorkspace } from "./view/editorView";
+import type { EditorView, EditPhase, SlideMenu } from "./view/editorView";
 
 type Modifier<P> = (model: Presentation, params: P) => Presentation;
 type HistoryEntry = {
   presentation: Presentation;
   activeSlideId: string | null;
 };
-type SlideMenu = { slideId: string; x: number; y: number };
-type EditPhase = "preview" | "commit" | "cancel";
-type EditorView = {
-  activeSlideId: string | null;
-  draftSlide: Slide | null;
-  selectedTextId: string | null;
-  slideMenu: SlideMenu | null;
-  previewSlideIndex: number | null;
-  imageStatus: "idle" | "loading" | "error";
-};
 
 let currentPresentation: Presentation | null = null;
-let activeSlideId: string | null = null;
-let draftSlide: Slide | null = null;
-let selectedTextId: string | null = null;
-let slideMenu: SlideMenu | null = null;
-let previewSlideIndex: number | null = null;
-let imageStatus: EditorView["imageStatus"] = "idle";
+let view = createEditorView(null);
+let typingField: string | null = null;
 const past: HistoryEntry[] = [];
 const future: HistoryEntry[] = [];
 const changeHandlers = new Set<() => void>();
@@ -42,20 +32,20 @@ function notifyChange(): void {
 }
 
 function setInitialState(presentation: Presentation): void {
+  endTyping();
   past.length = 0;
   future.length = 0;
-  draftSlide = null;
-  currentPresentation = presentation;
-  activeSlideId = presentation.slides[0]?.id ?? null;
-  selectedTextId = null;
-  slideMenu = null;
-  previewSlideIndex = null;
-  imageStatus = "idle";
+  currentPresentation = deepClone(presentation);
+  view = createEditorView(presentation.slides[0]?.id ?? null);
   notifyChange();
 }
 
 function getState(): Presentation | null {
   return currentPresentation;
+}
+
+function getEditorView(): EditorView {
+  return deepClone(view);
 }
 
 function getCanUndo(): boolean {
@@ -70,23 +60,27 @@ function getHistoryState() {
   return { canUndo: getCanUndo(), canRedo: getCanRedo() };
 }
 
+function snapshot(presentation: Presentation): HistoryEntry {
+  return deepClone({ presentation, activeSlideId: view.activeSlideId });
+}
+
 function restoreHistory(from: HistoryEntry[], to: HistoryEntry[]): void {
-  if (!currentPresentation || previewSlideIndex !== null) return;
-  if (draftSlide) {
-    draftSlide = null;
+  if (!currentPresentation || view.previewSlideIndex !== null) return;
+  endTyping();
+  if (view.draftSlide) {
+    view.draftSlide = null;
     notifyChange();
     return;
   }
   const entry = from.pop();
   if (!entry) return;
 
-  to.push({ presentation: currentPresentation, activeSlideId });
+  to.push(snapshot(currentPresentation));
   currentPresentation = entry.presentation;
-  activeSlideId = entry.activeSlideId;
-  slideMenu = null;
-  const slide = currentPresentation.slides.find((item) => item.id === activeSlideId);
-  if (!slide?.objects.some((object) => object.id === selectedTextId)) {
-    selectedTextId = null;
+  view.activeSlideId = entry.activeSlideId;
+  view.slideMenu = null;
+  if (!selectWorkspace(currentPresentation, view).selectedText) {
+    view.selectedTextId = null;
   }
   notifyChange();
 }
@@ -103,124 +97,132 @@ function dispatch<P>(
   modifier: Modifier<P>,
   params: P,
   selectSlide?: (presentation: Presentation) => string | null,
+  field: string | null = null,
 ): void {
-  if (currentPresentation === null) {
+  if (!currentPresentation) {
     console.error("Состояние редактора не инициализировано");
     return;
   }
-  if (selectSlide) {
-    finishTextEditing();
-  }
-  draftSlide = null;
+  if (selectSlide) finishTextEditing();
+  view.draftSlide = null;
   const updated = modifier(currentPresentation, params);
   if (updated !== currentPresentation) {
-    past.push({ presentation: currentPresentation, activeSlideId });
+    const previous = past[past.length - 1];
+    if (field === null || field !== typingField) {
+      past.push(snapshot(currentPresentation));
+    } else if (previous && sameContent(previous.presentation, updated)) {
+      past.pop();
+      field = null;
+    }
+    typingField = field;
     future.length = 0;
     currentPresentation = updated;
   }
-  slideMenu = null;
-  if (selectSlide) {
-    activeSlideId = selectSlide(currentPresentation);
-  }
-  if (!currentPresentation.slides.some((slide) => slide.id === activeSlideId)) {
-    activeSlideId = currentPresentation.slides[0]?.id ?? null;
-    selectedTextId = null;
+  view.slideMenu = null;
+  if (selectSlide) view.activeSlideId = selectSlide(currentPresentation);
+  if (!currentPresentation.slides.some((slide) => slide.id === view.activeSlideId)) {
+    view.activeSlideId = currentPresentation.slides[0]?.id ?? null;
+    view.selectedTextId = null;
   }
   notifyChange();
 }
 
+function endTyping(): void {
+  typingField = null;
+}
+
+function changeName(name: string): void {
+  dispatch(updatePresentationName, name, undefined, "name");
+}
+
+function changeText(objectId: string, text: string): void {
+  if (!currentPresentation) return;
+  const slide = currentPresentation.slides.find((item) => item.id === view.activeSlideId);
+  if (!slide) return;
+  const updated = updateTextObjectContent(slide, objectId, text);
+  dispatch(replaceSlide, updated, undefined, `text:${objectId}`);
+}
+
 function changeSlide(slide: Slide, phase: EditPhase = "commit"): void {
-  if (slide.id !== activeSlideId) return;
+  if (slide.id !== view.activeSlideId) return;
   if (phase === "commit") {
     dispatch(replaceSlide, slide);
     return;
   }
-  draftSlide = phase === "preview" ? slide : null;
+  view.draftSlide = phase === "preview" ? deepClone(slide) : null;
   notifyChange();
 }
 
 function applyTextLayout(slide: Slide): void {
-  if (!currentPresentation || slide.id !== activeSlideId) return;
-  currentPresentation = replaceSlide(currentPresentation, slide);
+  if (!currentPresentation || slide.id !== view.activeSlideId) return;
+  if (view.draftSlide) view.draftSlide = deepClone(slide);
+  else currentPresentation = replaceSlide(currentPresentation, slide);
   notifyChange();
 }
 
-function getEditorView(): EditorView {
-  return {
-    activeSlideId,
-    draftSlide,
-    selectedTextId,
-    slideMenu,
-    previewSlideIndex,
-    imageStatus,
-  };
-}
-
 function setImageStatus(status: EditorView["imageStatus"]): void {
-  imageStatus = status;
+  view.imageStatus = status;
   notifyChange();
 }
 
 function finishTextEditing(): void {
-  draftSlide = null;
-  if (!currentPresentation || selectedTextId === null) return;
+  endTyping();
+  view.draftSlide = null;
+  if (!currentPresentation || view.selectedTextId === null) return;
 
-  const slide = currentPresentation.slides.find((item) => item.id === activeSlideId);
-  const object = slide?.objects.find((item) => item.id === selectedTextId);
-  if (slide && object?.type === "TextObject" && !object.text.trim()) {
-    const cleaned = removeObject(slide, object.id);
-    const previous = past[past.length - 1]?.presentation.slides.find(
-      (item) => item.id === slide.id,
-    );
-    if (
-      previous && previous.background === cleaned.background &&
-      previous.objects.length === cleaned.objects.length &&
-      previous.objects.every((item, index) => item === cleaned.objects[index])
-    ) {
-      past.pop();
-    }
+  const { activeSlide, selectedText } = selectWorkspace(currentPresentation, view);
+  if (activeSlide && selectedText && !selectedText.text.trim()) {
+    const cleaned = removeObject(activeSlide, selectedText.id);
     currentPresentation = replaceSlide(currentPresentation, cleaned);
+    discardEmptyTextSteps(currentPresentation, activeSlide.id, selectedText.id);
   }
-  selectedTextId = null;
+  view.selectedTextId = null;
+}
+
+function discardEmptyTextSteps(current: Presentation, slideId: string, textId: string): void {
+  while (past.length) {
+    const entry = past[past.length - 1];
+    const slide = entry?.presentation.slides.find((item) => item.id === slideId);
+    if (!entry || !slide) return;
+    const text = slide.objects.find((item) => item.id === textId);
+    if (text) {
+      if (text.type !== "TextObject" || text.text.trim()) return;
+      entry.presentation = replaceSlide(entry.presentation, removeObject(slide, textId));
+    }
+    if (!sameContent(current, entry.presentation)) return;
+    past.pop();
+    if (!text) return;
+  }
 }
 
 function setSelectedTextId(id: string | null): void {
-  if (selectedTextId === id) return;
+  if (view.selectedTextId === id) return;
   finishTextEditing();
-  selectedTextId = id;
+  view.selectedTextId = id;
   notifyChange();
 }
 
 function setPreviewSlideIndex(index: number | null): void {
   if (index !== null && !currentPresentation?.slides[index]) return;
-  if (previewSlideIndex === index) return;
+  if (view.previewSlideIndex === index) return;
   finishTextEditing();
-  slideMenu = null;
-  previewSlideIndex = index;
+  view.slideMenu = null;
+  view.previewSlideIndex = index;
   notifyChange();
 }
 
 function setSlideMenu(menu: SlideMenu | null): void {
-  if (menu === slideMenu) {
-    return;
-  }
-  slideMenu = menu;
+  if (!menu && !view.slideMenu) return;
+  view.slideMenu = deepClone(menu);
   notifyChange();
 }
 
 function setActiveSlideId(slideId: string): void {
-  if (currentPresentation === null) {
-    return;
-  }
-  const slideExists = currentPresentation.slides.some(
-    (slide) => slide.id === slideId,
-  );
-  if (!slideExists || activeSlideId === slideId) {
-    return;
-  }
+  if (view.activeSlideId === slideId) return;
+  if (!currentPresentation?.slides.some((slide) => slide.id === slideId)) return;
   finishTextEditing();
-  activeSlideId = slideId;
-  slideMenu = null;
+  view.activeSlideId = slideId;
+  view.slideMenu = null;
   notifyChange();
 }
 
@@ -228,6 +230,9 @@ export {
   setInitialState,
   getState,
   dispatch,
+  changeName,
+  changeText,
+  endTyping,
   changeSlide,
   applyTextLayout,
   getCanUndo,
@@ -243,4 +248,3 @@ export {
   setPreviewSlideIndex,
   setImageStatus,
 };
-export type { EditorView, EditPhase };

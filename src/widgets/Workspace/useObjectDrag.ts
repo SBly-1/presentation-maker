@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import type { SlideObject } from "../../shared/types/objects";
-import type { Slide } from "../../shared/types/slide";
-import { moveObjects, resizeFromCorner, toSlidePoint } from "./objectDrag";
+import type { Slide } from "../../domain/types/slide";
+import type { Point } from "../../domain/lib/objectGeometry";
+import { toSlidePoint } from "./toSlidePoint";
 
-type DragTarget =
-  | { type: "move"; objects: SlideObject[] }
-  | { type: "resize"; object: SlideObject };
+type DragUpdate = (slide: Slide, start: Point, current: Point) => Slide;
+type StartDrag = (event: ReactMouseEvent, update: DragUpdate) => void;
 
 type DragStart = {
   slide: Slide;
   clientX: number;
   clientY: number;
   bounds: DOMRect;
-  target: DragTarget;
+  update: DragUpdate;
 };
 
 const dragThreshold = 3;
@@ -21,6 +20,7 @@ const dragThreshold = 3;
 function useObjectDrag(
   slide: Slide | undefined,
   onSlideChange: (slide: Slide) => void,
+  focusWorkspace: () => void,
 ) {
   const slideRef = useRef<HTMLDivElement>(null);
   const didDrag = useRef(false);
@@ -28,12 +28,20 @@ function useObjectDrag(
   const [active, setActive] = useState(false);
   const [preview, setPreview] = useState<Slide | null>(null);
 
-  function startDrag(event: ReactMouseEvent, target: DragTarget) {
+  const startDrag = useCallback<StartDrag>((event, update) => {
     const bounds = slideRef.current?.getBoundingClientRect();
-    if (!slide || !bounds?.width || !bounds.height) return;
-    startRef.current = { slide, clientX: event.clientX, clientY: event.clientY, bounds, target };
+    if (event.button !== 0 || !slide || !bounds?.width || !bounds.height) return;
+    event.preventDefault();
+    focusWorkspace();
+    startRef.current = {
+      slide,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      bounds,
+      update,
+    };
     setActive(true);
-  }
+  }, [slide, focusWorkspace]);
 
   const cancelDrag = useCallback(() => {
     startRef.current = null;
@@ -51,10 +59,7 @@ function useObjectDrag(
     const origin = toSlidePoint(start, start.bounds);
     const getUpdatedSlide = (event: MouseEvent) => {
       const current = toSlidePoint(event, start.bounds);
-      const target = start.target;
-      return target.type === "resize"
-        ? resizeFromCorner(slide, target.object, origin, current)
-        : moveObjects(slide, target.objects, origin, current);
+      return start.update(start.slide, origin, current);
     };
 
     const handleMove = (event: MouseEvent) => {
@@ -68,7 +73,7 @@ function useObjectDrag(
     };
 
     const handleUp = (event: MouseEvent) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || startRef.current !== start) return;
       if (didDrag.current) {
         const updated = getUpdatedSlide(event);
         if (updated !== slide) onSlideChange(updated);
@@ -86,23 +91,26 @@ function useObjectDrag(
     };
   }, [active, slide, onSlideChange, cancelDrag]);
 
-  function preventClickAfterDrag(event: ReactMouseEvent) {
+  const onMouseDownCapture = useCallback(() => {
+    didDrag.current = false;
+  }, []);
+
+  const preventClickAfterDrag = useCallback((event: ReactMouseEvent) => {
     if (didDrag.current) {
       event.preventDefault();
       event.stopPropagation();
     }
-  }
+  }, []);
 
   return {
     slideRef,
     preview,
     startDrag,
     cancelDrag,
-    onMouseDownCapture: () => {
-      didDrag.current = false;
-    },
+    onMouseDownCapture,
     preventClickAfterDrag,
   };
 }
 
 export { useObjectDrag };
+export type { StartDrag };

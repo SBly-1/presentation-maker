@@ -1,11 +1,13 @@
-import { useCallback, useRef, useState } from "react";
-import type { ChangeEvent } from "react";
-import type { Presentation } from "../../shared/types/presentation";
-import type { EditorView } from "../../editor";
+import { useState } from "react";
+import type { Presentation } from "../../domain/types/presentation";
+import { selectWorkspace } from "../../view/editorView";
+import type { EditorView } from "../../view/editorView";
 import {
   applyTextLayout,
+  changeName,
   changeSlide,
-  dispatch,
+  changeText,
+  endTyping,
   getState,
   setActiveSlideId,
   setImageStatus,
@@ -15,16 +17,11 @@ import {
 } from "../../editor";
 import { useHistoryUI } from "../../hooks/useHistoryUI";
 import type { PdfExport } from "../../hooks/usePdfExport";
-import { downloadPresentation, insertSlideAt } from "../../features/presentation";
-import {
-  type ImageTarget,
-  insertImage,
-  insertText,
-  readImageFile,
-  SlideProperties,
-} from "../../features/slide";
-import { replaceSlide, updatePresentationName } from "../../shared/lib/presentation";
-import { duplicateSlide, removeSlides } from "../../shared/lib/slide";
+import { useImageUpload } from "../../hooks/useImageUpload";
+import { useSlideActions } from "../../hooks/useSlideActions";
+import { downloadPresentation } from "../../features/presentation";
+import { SlideProperties } from "../../features/slide";
+import { insertText } from "../../domain/lib/insertText";
 import { Button } from "../../shared/ui/Button";
 import { SlideList, SlideContextMenu } from "../../widgets/SlideList";
 import { Toolbar } from "../../widgets/Toolbar";
@@ -37,20 +34,13 @@ type EditorPageProps = {
   pdfExport: PdfExport;
 };
 
-function EditorPage({ presentation: saved, view, pdfExport }: EditorPageProps) {
-  const { activeSlideId, draftSlide, selectedTextId, slideMenu: menu, imageStatus } = view;
-  const presentation = draftSlide ? replaceSlide(saved, draftSlide) : saved;
+function EditorPage({ presentation, view, pdfExport }: EditorPageProps) {
+  const { activeSlideId, draftSlide, slideMenu: menu, imageStatus } = view;
+  const { activeSlide, activeIndex, selectedText } = selectWorkspace(presentation, view);
   const { canUndo, canRedo, onUndo, onRedo } = useHistoryUI();
+  const { inputRef, chooseImage, handleImageChange } = useImageUpload(activeSlideId);
+  const slides = useSlideActions(presentation.slides, activeSlideId);
   const [hasSelection, setHasSelection] = useState(false);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const imageTarget = useRef<ImageTarget>("object");
-
-  const activeIndex = presentation.slides.findIndex(
-    (slide) => slide.id === activeSlideId,
-  );
-  const activeSlide = presentation.slides[activeIndex];
-  const selected = activeSlide?.objects.find((object) => object.id === selectedTextId);
-  const selectedText = selected?.type === "TextObject" ? selected : undefined;
   const menuIndex = menu
     ? presentation.slides.findIndex((slide) => slide.id === menu.slideId)
     : -1;
@@ -59,78 +49,14 @@ function EditorPage({ presentation: saved, view, pdfExport }: EditorPageProps) {
     if (activeSlide) changeSlide(insertText(activeSlide));
   }
 
-  function handleNavigate(index: number) {
-    const target = presentation.slides[index];
-    if (target) setActiveSlideId(target.id);
-  }
-
-  const chooseImage = useCallback((target: ImageTarget) => {
-    setSelectedTextId(null);
-    imageTarget.current = target;
-    imageInputRef.current?.click();
-  }, []);
-
-  const handleImageChange = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const input = event.currentTarget;
-      const file = input.files?.[0];
-      const target = imageTarget.current;
-      input.value = "";
-      if (!file || activeSlideId === null) return;
-
-      setImageStatus("loading");
-      try {
-        const image = await readImageFile(file);
-        dispatch(insertImage, { slideId: activeSlideId, image, target });
-        setImageStatus("idle");
-      } catch {
-        setImageStatus("error");
-      }
-    },
-    [activeSlideId],
-  );
-
   function handleSave(): void {
     setSelectedTextId(null);
     const updated = getState();
     if (updated) downloadPresentation(updated);
   }
 
-  function handleAddSlide(afterId: string | null): void {
-    const index = presentation.slides.findIndex(
-      (slide) => slide.id === afterId,
-    );
-    const insertIndex = index === -1 ? presentation.slides.length : index + 1;
-    dispatch(insertSlideAt, insertIndex, (updated) => {
-      return updated.slides[insertIndex]?.id ?? null;
-    });
-  }
-
-  function handleDuplicateSlide(index: number): void {
-    const target = presentation.slides[index];
-    if (!target) return;
-    dispatch(duplicateSlide, target.id, (updated) => {
-      return updated.slides[index + 1]?.id ?? activeSlideId;
-    });
-  }
-
-  function handleDeleteSlide(index: number): void {
-    const target = presentation.slides[index];
-    if (!target) return;
-    dispatch(removeSlides, [target.id], (updated) => {
-      if (target.id !== activeSlideId) {
-        return activeSlideId;
-      }
-      return (
-        updated.slides[index]?.id ??
-        updated.slides[index - 1]?.id ??
-        null
-      );
-    });
-  }
-
   return (
-    <div className={styles.appContainer}>
+    <div className={styles.appContainer} onBlurCapture={endTyping}>
       <Toolbar
         name={presentation.name}
         slideIndex={activeIndex}
@@ -140,16 +66,16 @@ function EditorPage({ presentation: saved, view, pdfExport }: EditorPageProps) {
         onUndo={onUndo}
         onRedo={onRedo}
         loadingImage={imageStatus === "loading"}
-        onNameChange={(name) => dispatch(updatePresentationName, name)}
-        onAddSlide={() => handleAddSlide(activeSlideId)}
-        onDuplicateSlide={() => handleDuplicateSlide(activeIndex)}
-        onDeleteSlide={() => handleDeleteSlide(activeIndex)}
-        onNavigate={handleNavigate}
+        onNameChange={changeName}
+        onAddSlide={() => slides.add(activeIndex)}
+        onDuplicateSlide={() => slides.duplicate(activeIndex)}
+        onDeleteSlide={() => slides.remove(activeIndex)}
+        onNavigate={slides.navigate}
         onAddText={handleAddText}
         onAddImage={() => chooseImage("object")}
         onSave={handleSave}
         exportingPdf={pdfExport.exportingPdf}
-        onExportPdf={() => pdfExport.exportToPdf(saved)}
+        onExportPdf={() => pdfExport.exportToPdf(presentation)}
         onPreview={setPreviewSlideIndex}
       >
         {activeSlide && (
@@ -166,7 +92,7 @@ function EditorPage({ presentation: saved, view, pdfExport }: EditorPageProps) {
         )}
       </Toolbar>
       <input
-        ref={imageInputRef}
+        ref={inputRef}
         hidden
         id="slide-image"
         type="file"
@@ -188,7 +114,8 @@ function EditorPage({ presentation: saved, view, pdfExport }: EditorPageProps) {
       )}
       <div className={styles.mainArea}>
         <SlideList
-          presentation={presentation}
+          slides={presentation.slides}
+          draftSlide={draftSlide}
           activeSlideId={activeSlideId}
           onSelectSlide={setActiveSlideId}
           menuSlideId={menu?.slideId}
@@ -199,6 +126,7 @@ function EditorPage({ presentation: saved, view, pdfExport }: EditorPageProps) {
           slide={activeSlide}
           selectedText={selectedText}
           onSelectText={setSelectedTextId}
+          onTextChange={changeText}
           onSelectionChange={setHasSelection}
           onSlideChange={changeSlide}
           onAutoResize={applyTextLayout}
@@ -210,9 +138,9 @@ function EditorPage({ presentation: saved, view, pdfExport }: EditorPageProps) {
           x={menu.x}
           y={menu.y}
           slideNumber={menuIndex + 1}
-          onAdd={() => handleAddSlide(menu.slideId)}
-          onDuplicate={() => handleDuplicateSlide(menuIndex)}
-          onDelete={() => handleDeleteSlide(menuIndex)}
+          onAdd={() => slides.add(menuIndex)}
+          onDuplicate={() => slides.duplicate(menuIndex)}
+          onDelete={() => slides.remove(menuIndex)}
           onClose={() => setSlideMenu(null)}
         />
       )}

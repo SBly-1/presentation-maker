@@ -9,12 +9,11 @@ function findFreePosition(slide: Slide, width: number, height: number) {
   const centerX = (slideWidth - width) / 2;
   const centerY = (slideHeight - height) / 2;
   const margin = 12;
-  const rows = [
-    centerY,
-    ...slide.objects.map((object) => object.y + object.height + margin),
-    margin,
-    slideHeight - height - margin,
-  ];
+  const rows = [centerY];
+  for (const object of slide.objects) {
+    rows.push(object.y + object.height + margin);
+  }
+  rows.push(margin, slideHeight - height - margin);
 
   for (const y of rows) {
     if (y < 0 || y + height > slideHeight) continue;

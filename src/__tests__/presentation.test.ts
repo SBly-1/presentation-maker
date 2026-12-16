@@ -1,14 +1,15 @@
 import { describe, it, expect } from "vitest";
+import { deepClone } from "../domain/lib/deepClone";
 import {
   createPresentation,
   updatePresentationName,
   replaceSlide,
   savePresentation,
   loadPresentation,
-} from "../shared/lib/presentation";
-import { addSlide } from "../shared/lib/slide";
-import type { Presentation } from "../shared/types/presentation";
-import type { Slide } from "../shared/types/slide";
+} from "../domain/lib/presentation";
+import { addSlide } from "../domain/lib/slide";
+import type { Presentation } from "../domain/types/presentation";
+import type { Slide } from "../domain/types/slide";
 
 function createTestPresentation(): Presentation {
   return {
@@ -86,6 +87,11 @@ describe("createPresentation", () => {
 });
 
 describe("updatePresentationName", () => {
+  it("не создаёт новую версию для прежнего названия", () => {
+    const original = createTestPresentation();
+    expect(updatePresentationName(original, original.name)).toBe(original);
+  });
+
   it("изменяет название, сохраняя исходную презентацию", () => {
     const original = createTestPresentation();
     const before = JSON.stringify(original);
@@ -94,6 +100,11 @@ describe("updatePresentationName", () => {
     expect(updated.name).toBe("Новое название");
     expect(updated.id).toBe(original.id);
     expect(updated.slides).toEqual(original.slides);
+    expect(updated.slides).not.toBe(original.slides);
+    const slide = updated.slides[0]!;
+    if (slide.background.type !== "gradient") throw new Error("Ожидался градиент");
+    slide.background.colors[0] = "#abcdef";
+    slide.objects[0]!.x = 500;
     expect(JSON.stringify(original)).toBe(before);
   });
 
@@ -102,7 +113,9 @@ describe("updatePresentationName", () => {
     const before = JSON.stringify(original);
     const updated = updatePresentationName(original, "");
     expect(updated).not.toBe(original);
-    expect(updated).toEqual({ ...original, name: "" });
+    const expected = createTestPresentation();
+    expected.name = "";
+    expect(updated).toEqual(expected);
     expect(JSON.stringify(original)).toBe(before);
   });
 });
@@ -125,19 +138,32 @@ describe("replaceSlide", () => {
     expect(updated.id).toBe(original.id);
     expect(updated.name).toBe(original.name);
     expect(updated.slides).toHaveLength(2);
-    expect(updated.slides[0]).toBe(original.slides[0]);
-    expect(updated.slides[1]).toBe(updatedSlide);
+    expect(updated.slides[0]).toEqual(original.slides[0]);
+    expect(updated.slides[0]).not.toBe(original.slides[0]);
+    expect(updated.slides[0]?.objects[0]).not.toBe(original.slides[0]?.objects[0]);
+    expect(updated.slides[1]).toEqual(updatedSlide);
+    expect(updated.slides[1]).not.toBe(updatedSlide);
+    expect(updated.slides[1]?.background).not.toBe(updatedSlide.background);
+    expect(updated.slides[1]?.objects).not.toBe(updatedSlide.objects);
     expect(JSON.stringify(original)).toBe(before);
+  });
+
+  it("не создаёт новую версию при передаче того же слайда", () => {
+    const original = createTestPresentation();
+    expect(replaceSlide(original, original.slides[0]!)).toBe(original);
+    expect(replaceSlide(original, deepClone(original.slides[0]!))).toBe(original);
   });
 
   it("сохраняет содержимое презентации при неизвестном ID", () => {
     const original = createTestPresentation();
-    const updated = replaceSlide(original, { ...updatedSlide, id: "slide-20" });
-    expect(updated).toEqual(original);
+    const missing = deepClone(updatedSlide);
+    missing.id = "slide-20";
+    expect(replaceSlide(original, missing)).toBe(original);
   });
 
   it("не добавляет слайд в пустую презентацию", () => {
-    const original = { ...createTestPresentation(), slides: [] };
+    const original = createTestPresentation();
+    original.slides = [];
     const updated = replaceSlide(original, updatedSlide);
     expect(updated.slides).toEqual([]);
   });
@@ -154,7 +180,8 @@ describe("savePresentation", () => {
   });
 
   it("сохраняет презентацию без слайдов", () => {
-    const original = { ...createTestPresentation(), slides: [] };
+    const original = createTestPresentation();
+    original.slides = [];
     const before = JSON.stringify(original);
     const json = savePresentation(original);
     expect(JSON.parse(json)).toEqual(original);
@@ -163,18 +190,23 @@ describe("savePresentation", () => {
 });
 
 describe("loadPresentation", () => {
+  it("не переносит выбранный слайд из старого файла в модель и сохранённый JSON", () => {
+    const original = createTestPresentation();
+    const { id, name, slides } = original;
+    const legacy = { id, name, slides, activeSlideId: "slide-2" };
+    const loaded = loadPresentation(JSON.stringify(legacy));
+    expect(loaded).toEqual(original);
+    expect(JSON.parse(savePresentation(loaded))).toEqual(original);
+    expect(JSON.parse(savePresentation(legacy))).toEqual(original);
+  });
+
   it("переносит imageUrl старого фона в src, сохраняя объекты и градиент", () => {
     const original = createTestPresentation();
-    const json = JSON.stringify({
-      ...original,
-      slides: [
-        original.slides[0],
-        {
-          ...original.slides[1],
-          background: { type: "image", imageUrl: "images/background.png" },
-        },
-      ],
-    });
+    const json = JSON.stringify(original, (key, value) =>
+      key === "background" && value.type === "image"
+        ? { type: "image", imageUrl: value.src }
+        : value,
+    );
     const loaded = loadPresentation(json);
     expect(loaded).toEqual(original);
     expect(JSON.parse(savePresentation(loaded))).toEqual(original);
@@ -184,7 +216,7 @@ describe("loadPresentation", () => {
     const original = createTestPresentation();
     const json = JSON.stringify(original, (key, value) =>
       key === "background" && value.type === "image"
-        ? { ...value, imageUrl: "images/old.png" }
+        ? { type: "image", src: value.src, imageUrl: "images/old.png" }
         : value,
     );
     expect(loadPresentation(json)).toEqual(original);
@@ -205,7 +237,8 @@ describe("loadPresentation", () => {
   });
 
   it("загружает презентацию без слайдов", () => {
-    const original = { ...createTestPresentation(), slides: [] };
+    const original = createTestPresentation();
+    original.slides = [];
     const json = JSON.stringify(original);
     const loaded = loadPresentation(json);
     expect(loaded).toEqual(original);
@@ -266,7 +299,8 @@ describe("addSlide", () => {
   });
 
   it("добавляет первый слайд в презентацию с пустым списком слайдов", () => {
-    const original = { ...createTestPresentation(), slides: [] };
+    const original = createTestPresentation();
+    original.slides = [];
     const before = JSON.stringify(original);
     const updated = addSlide(original);
     expect(updated).not.toBe(original);

@@ -1,6 +1,6 @@
-import type { Slide } from "../../shared/types/slide";
-import { addTextObject } from "../../shared/lib/objects";
-import { getTextBoxPosition } from "../../shared/lib/slideLayout";
+import type { Slide } from "../types/slide";
+import { addTextObject } from "./objects";
+import { getTextBoxPosition } from "./slideLayout";
 
 function insertText(slide: Slide): Slide {
   const { x, y, width, height } = getTextBoxPosition(slide);

@@ -4,10 +4,10 @@ import {
   getTextBoxPosition,
   slideHeight,
   slideWidth,
-} from "../shared/lib/slideLayout";
+} from "../domain/lib/slideLayout";
 import { createTestPresentation } from "../data";
-import { addImageObject } from "../shared/lib/objects";
-import { createDefaultSlide } from "../shared/lib/presentation";
+import { addImageObject } from "../domain/lib/objects";
+import { createDefaultSlide } from "../domain/lib/presentation";
 
 describe("Вставка объектов на слайд", () => {
   it.each([

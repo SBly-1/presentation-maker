@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createTestPresentation } from "../data";
-import { addImageObject } from "../shared/lib/objects";
-import { moveObjects, resizeFromCorner, toSlidePoint } from "../widgets/Workspace/objectDrag";
+import { deepClone } from "../domain/lib/deepClone";
+import { addImageObject } from "../domain/lib/objects";
+import { moveObjects, resizeFromCorner } from "../domain/lib/objectGeometry";
+import { toSlidePoint } from "../widgets/Workspace/toSlidePoint";
 
 describe("Координаты мыши на слайде", () => {
   it.each([0.5, 1, 2])("учитывает положение и масштаб %s", (scale) => {
@@ -29,8 +31,12 @@ describe("Изменение размера за правый нижний уг�
 
   it("меняет только размеры выбранного изображения", () => {
     const result = resizeFromCorner(slide, image, start, { x: 340, y: 255 });
-    expect(result.objects[2]).toEqual({ ...image, width: 140, height: 75 });
-    expect(result.objects[0]).toBe(text);
+    const expected = deepClone(image);
+    expected.width = 140;
+    expected.height = 75;
+    expect(result.objects[2]).toEqual(expected);
+    expect(result.objects[0]).toEqual(text);
+    expect(result.objects[0]).not.toBe(text);
     expect(image).toMatchObject({ width: 100, height: 90 });
   });
 
@@ -41,22 +47,33 @@ describe("Изменение размера за правый нижний уг�
   ])("ограничивает ширину и высоту отдельно при сдвиге (%i, %i)", (dx, dy, width, height) => {
     const current = { x: start.x + dx, y: start.y + dy };
     const result = resizeFromCorner(slide, text, start, current);
-    expect(result.objects[0]).toEqual({ ...text, width, height });
-    expect(result.objects[2]).toBe(image);
+    const expected = deepClone(text);
+    expected.width = width;
+    expected.height = height;
+    expect(result.objects[0]).toEqual(expected);
+    expect(result.objects[2]).toEqual(image);
+    expect(result.objects[2]).not.toBe(image);
   });
 
   it("использует исходные размеры при возврате от минимального размера", () => {
     const small = resizeFromCorner(slide, image, start, { x: 0, y: 0 });
     const next = resizeFromCorner(small, image, start, { x: 310, y: 290 });
-    expect(next.objects[2]).toEqual({ ...image, width: 110, height: 110 });
+    const expected = deepClone(image);
+    expected.width = 110;
+    expected.height = 110;
+    expect(next.objects[2]).toEqual(expected);
   });
 
   it("оставляет доступным объект за левым и верхним краями слайда", () => {
-    const outside = { ...image, x: -50, y: -40 };
-    const result = resizeFromCorner(
-      { ...slide, objects: [outside] }, outside, start, { x: 0, y: 0 },
-    );
-    expect(result.objects[0]).toEqual({ ...outside, width: 62, height: 52 });
+    const positioned = deepClone(slide);
+    const outside = positioned.objects[2]!;
+    outside.x = -50;
+    outside.y = -40;
+    const result = resizeFromCorner(positioned, outside, start, { x: 0, y: 0 });
+    const expected = deepClone(outside);
+    expected.width = 62;
+    expected.height = 52;
+    expect(result.objects[2]).toEqual(expected);
   });
 
   it("не создаёт новую версию слайда без смещения", () => {
@@ -74,9 +91,13 @@ describe("Перемещение объектов", () => {
 
   it("сдвигает текст и изображение одинаково, сохраняя остальные объекты", () => {
     const result = moveObjects(slide, [text, image], start, { x: 135, y: 60 });
-    expect(result.objects[0]).toEqual({ ...text, x: text.x + 35, y: text.y - 15 });
-    expect(result.objects[1]).toBe(slide.objects[1]);
-    expect(result.objects[2]).toEqual({ ...image, x: image.x + 35, y: image.y - 15 });
+    const expected = deepClone(slide);
+    for (const index of [0, 2]) {
+      expected.objects[index]!.x += 35;
+      expected.objects[index]!.y -= 15;
+    }
+    expect(result).toEqual(expected);
+    expect(result.objects[1]).not.toBe(slide.objects[1]);
     expect(slide.objects[2]).toMatchObject({ x: 200, y: 180 });
   });
 
@@ -84,6 +105,15 @@ describe("Перемещение объектов", () => {
     const first = moveObjects(slide, [text], start, { x: 120, y: 90 });
     const next = moveObjects(first, [text], start, { x: 130, y: 100 });
     expect(next.objects[0]).toMatchObject({ x: text.x + 30, y: text.y + 25 });
+  });
+
+  it("считает смещение всей группы от исходной позиции до отпускания мыши", () => {
+    const selected = [text, image];
+    const first = moveObjects(slide, selected, start, { x: 120, y: 90 });
+    const next = moveObjects(first, selected, start, { x: 130, y: 100 });
+    expect(next).toEqual(moveObjects(slide, selected, start, { x: 130, y: 100 }));
+    expect(first.objects[2]).toMatchObject({ x: 220, y: 195 });
+    expect(image).toMatchObject({ x: 200, y: 180 });
   });
 
   it.each([-1000, 1000])("сохраняет видимую часть группы при сдвиге на %i", (delta) => {

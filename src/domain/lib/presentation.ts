@@ -1,11 +1,8 @@
 import type { Presentation } from "../types/presentation";
 import type { Slide } from "../types/slide";
-
-function generateId(): string {
-  const timestamp = Date.now().toString(36);
-  const randomPart = Math.random().toString(36).substring(2, 8);
-  return `${timestamp}-${randomPart}`;
-}
+import { deepClone } from "./deepClone";
+import { generateId } from "./generateId";
+import { sameContent } from "./sameContent";
 
 function createDefaultSlide(name: string): Slide {
   return {
@@ -29,31 +26,33 @@ function updatePresentationName(
   presentation: Presentation,
   name: string,
 ): Presentation {
-  return {
-    ...presentation,
-    name,
-  };
+  if (presentation.name === name) return presentation;
+  const updated = deepClone(presentation);
+  updated.name = name;
+  return updated;
 }
 
 function replaceSlide(
   presentation: Presentation,
   updatedSlide: Slide,
 ): Presentation {
-  return {
-    ...presentation,
-    slides: presentation.slides.map((slide) =>
-      slide.id === updatedSlide.id ? updatedSlide : slide,
-    ),
-  };
+  const { id, name, slides } = presentation;
+  const previous = slides.find((slide) => slide.id === updatedSlide.id);
+  if (!previous || sameContent(previous, updatedSlide)) return presentation;
+  return deepClone({
+    id,
+    name,
+    slides: slides.map((slide) => slide === previous ? updatedSlide : slide),
+  });
 }
 
-function savePresentation(presentation: Presentation): string {
-  return JSON.stringify(presentation, null, 2);
+function savePresentation({ id, name, slides }: Presentation): string {
+  return JSON.stringify({ id, name, slides }, null, 2);
 }
 
 function loadPresentation(json: string): Presentation {
-  const presentation = JSON.parse(json) as Presentation;
-  for (const slide of presentation.slides) {
+  const { id, name, slides } = JSON.parse(json) as Presentation;
+  for (const slide of slides) {
     const background = slide.background;
     if (
       background.type === "image" &&
@@ -66,11 +65,10 @@ function loadPresentation(json: string): Presentation {
       };
     }
   }
-  return presentation;
+  return { id, name, slides };
 }
 
 export {
-  generateId,
   createPresentation,
   updatePresentationName,
   replaceSlide,
