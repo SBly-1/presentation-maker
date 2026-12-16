@@ -1,3 +1,5 @@
+import { insertText } from "../domain/lib/insertText";
+import type { TextObject } from "../domain/types/objects";
 import type { Presentation } from "../domain/types/presentation";
 import type { Slide } from "../domain/types/slide";
 
@@ -12,6 +14,7 @@ type EditPhase = "preview" | "commit" | "cancel";
 type EditorView = {
   activeSlideId: string | null;
   draftSlide: Slide | null;
+  pendingText: TextObject | null;
   selectedTextId: string | null;
   slideMenu: SlideMenu | null;
   previewSlideIndex: number | null;
@@ -22,6 +25,7 @@ function createEditorView(activeSlideId: string | null): EditorView {
   return {
     activeSlideId,
     draftSlide: null,
+    pendingText: null,
     selectedTextId: null,
     slideMenu: null,
     previewSlideIndex: null,
@@ -33,7 +37,10 @@ function selectWorkspace(presentation: Presentation, view: EditorView) {
   const activeIndex = presentation.slides.findIndex(
     (slide) => slide.id === view.activeSlideId,
   );
-  const activeSlide = view.draftSlide ?? presentation.slides[activeIndex];
+  const savedSlide = presentation.slides[activeIndex];
+  const activeSlide = view.draftSlide ?? (
+    savedSlide && view.pendingText ? insertText(savedSlide, view.pendingText) : savedSlide
+  );
   const selected = activeSlide?.objects.find(
     (object) => object.id === view.selectedTextId,
   );

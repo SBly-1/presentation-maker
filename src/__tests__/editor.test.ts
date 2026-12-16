@@ -8,11 +8,10 @@ import {
   setImageStatus,
   setInitialState,
   setPreviewSlideIndex,
-  setSelectedTextId,
+  startTextInsertion,
   setSlideMenu,
 } from "../editor";
-import { addTextObject } from "../domain/lib/objects";
-import { createDefaultSlide, savePresentation } from "../domain/lib/presentation";
+import { savePresentation } from "../domain/lib/presentation";
 import { setSlideBackgroundGradient } from "../domain/lib/slide";
 import { selectWorkspace } from "../view/editorView";
 
@@ -69,15 +68,14 @@ describe("Предпросмотр", () => {
     expect(getEditorView().previewSlideIndex).toBeNull();
   });
 
-  it("завершает редактирование и удаляет пустую надпись при запуске показа", () => {
-    const slide = addTextObject(
-      createDefaultSlide("Первый"), " ", 50, 50, 100, 40, "Arial", 20, "#333333",
-    );
-    setInitialState({ id: "demo", name: "Тест", slides: [slide] });
-    setSelectedTextId(slide.objects[0]!.id);
+  it("закрывает пустую надпись при запуске показа без изменения презентации", () => {
+    const initial = createTestPresentation();
+    setInitialState(initial);
+    startTextInsertion();
+    expect(getEditorView().pendingText?.text).toBe("");
     setPreviewSlideIndex(0);
     expect(getEditorView().selectedTextId).toBeNull();
-    expect(getState()?.slides[0]?.objects).toEqual([]);
-    expect(slide.objects).toHaveLength(1);
+    expect(getEditorView().pendingText).toBeNull();
+    expect(getState()).toEqual(initial);
   });
 });

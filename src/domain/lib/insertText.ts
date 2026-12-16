@@ -1,10 +1,29 @@
 import type { Slide } from "../types/slide";
-import { addTextObject } from "./objects";
+import type { TextObject } from "../types/objects";
+import { deepClone } from "./deepClone";
+import { generateId } from "./generateId";
 import { getTextBoxPosition } from "./slideLayout";
 
-function insertText(slide: Slide): Slide {
+function createTextBox(slide: Slide): TextObject {
   const { x, y, width, height } = getTextBoxPosition(slide);
-  return addTextObject(slide, "", x, y, width, height, "Arial", 20, "#333333");
+  return {
+    id: generateId(),
+    type: "TextObject",
+    text: "",
+    x,
+    y,
+    width,
+    height,
+    fontFamily: "Arial",
+    fontSize: 20,
+    fontColor: "#333333",
+  };
 }
 
-export { insertText };
+function insertText(slide: Slide, object = createTextBox(slide)): Slide {
+  const updated = deepClone(slide);
+  updated.objects.push(deepClone(object));
+  return updated;
+}
+
+export { createTextBox, insertText };

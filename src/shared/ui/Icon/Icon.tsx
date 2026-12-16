@@ -17,6 +17,12 @@ const paths = {
   right: "M8 5l5 5-5 5",
   down: "M5.5 8 10 12.5 14.5 8",
   minus: "M4 10h12",
+  alignLeft: "M2.5 4h15M2.5 8h10M2.5 12h15M2.5 16h8",
+  alignCenter: "M2.5 4h15M5 8h10M2.5 12h15M6 16h8",
+  alignRight: "M2.5 4h15M7.5 8h10M2.5 12h15M9.5 16h8",
+  alignTop: "M3 3h14M10 17V6.5M6 10.5l4-4 4 4",
+  alignMiddle: "M3 10h14M10 1.5v5.5M7.2 4.2 10 7l2.8-2.8M10 18.5V13M7.2 15.8 10 13l2.8 2.8",
+  alignBottom: "M3 17h14M10 3v10.5M6 9.5l4 4 4-4",
 };
 
 type IconName = keyof typeof paths;

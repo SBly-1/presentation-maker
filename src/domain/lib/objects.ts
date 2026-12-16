@@ -1,7 +1,8 @@
-import type { SlideObject } from "../types/objects";
+import type { SlideObject, TextAlignment, TextObject } from "../types/objects";
 import type { Slide } from "../types/slide";
 import { deepClone } from "./deepClone";
 import { generateId } from "./generateId";
+import { slideHeight } from "./slideLayout";
 
 function addTextObject(
   slide: Slide,
@@ -129,10 +130,35 @@ function updateTextObjectContent(
   slide: Slide,
   objectId: string,
   text: string,
+  contentHeight?: number,
 ): Slide {
   return updateObjectById(slide, objectId, (object) => {
     if (object.type !== "TextObject" || object.text === text) return false;
     object.text = text;
+    if (contentHeight !== undefined) {
+      object.height = Math.max(object.height, Math.min(contentHeight, slideHeight - object.y));
+    }
+    return true;
+  });
+}
+
+function getTextAlignment(text: TextObject): TextAlignment {
+  return {
+    textAlign: text.textAlign ?? "left",
+    verticalAlign: text.verticalAlign ?? "top",
+  };
+}
+
+function updateTextAlignment(slide: Slide, objectId: string, alignment: TextAlignment): Slide {
+  return updateObjectById(slide, objectId, (object) => {
+    if (object.type !== "TextObject") return false;
+    const current = getTextAlignment(object);
+    if (
+      current.textAlign === alignment.textAlign &&
+      current.verticalAlign === alignment.verticalAlign
+    ) return false;
+    object.textAlign = alignment.textAlign;
+    object.verticalAlign = alignment.verticalAlign;
     return true;
   });
 }
@@ -169,5 +195,7 @@ export {
   moveObjectsBy,
   resizeObject,
   updateTextObjectContent,
+  getTextAlignment,
+  updateTextAlignment,
   updateTextObjectStyle,
 };

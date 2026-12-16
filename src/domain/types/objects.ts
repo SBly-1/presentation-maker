@@ -6,7 +6,12 @@ type BaseObject = {
   height: number;
 };
 
-type TextObject = BaseObject & {
+type TextAlignment = {
+  textAlign: "left" | "center" | "right";
+  verticalAlign: "top" | "middle" | "bottom";
+};
+
+type TextObject = BaseObject & Partial<TextAlignment> & {
   type: "TextObject";
   text: string;
   fontFamily: string;
@@ -21,4 +26,4 @@ type ImageObject = BaseObject & {
 
 type SlideObject = TextObject | ImageObject;
 
-export type { TextObject, ImageObject, SlideObject };
+export type { TextAlignment, TextObject, ImageObject, SlideObject };

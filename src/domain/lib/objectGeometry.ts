@@ -8,6 +8,9 @@ type Point = {
   y: number;
 };
 
+type TextSize = { width: number; height: number };
+type MeasureText = (width: number) => TextSize;
+
 const minVisibleSize = 12;
 const minObjectSize = 30;
 
@@ -42,21 +45,40 @@ function resizeFromCorner(
   object: SlideObject,
   start: Point,
   current: Point,
+  measureText?: MeasureText,
 ): Slide {
-  const width = Math.max(
+  let width = Math.max(
     minObjectSize,
     minVisibleSize - object.x,
     object.width + Math.round(current.x - start.x),
   );
-  const height = Math.max(
+  let height = Math.max(
     minObjectSize,
     minVisibleSize - object.y,
     object.height + Math.round(current.y - start.y),
   );
+
+  if (object.type === "TextObject" && measureText) {
+    const available = Math.max(object.height, slideHeight - object.y);
+    let size = measureText(width);
+    if (size.height > available && width < object.width) {
+      let low = Math.floor(width);
+      let high = Math.ceil(object.width);
+      while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2);
+        if (measureText(middle).height > available) low = middle;
+        else high = middle;
+      }
+      width = high;
+      size = measureText(width);
+    }
+    width = Math.max(width, size.width);
+    height = Math.max(height, size.height);
+  }
 
   if (width === object.width && height === object.height) return slide;
   return resizeObject(slide, object.id, width, height);
 }
 
 export { moveObjects, resizeFromCorner };
-export type { Point };
+export type { Point, MeasureText, TextSize };

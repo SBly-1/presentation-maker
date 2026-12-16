@@ -1,12 +1,21 @@
 .textObject {
   position: absolute;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   white-space: pre-wrap;
   overflow-wrap: break-word;
   overflow: hidden;
   line-height: 1.2;
 }
 
-textarea.textObject {
+.textField {
+  display: block;
+  width: 100%;
+  field-sizing: content;
+  text-align: inherit;
+  max-height: inherit;
+  overflow: hidden;
+  pointer-events: none;
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -16,28 +25,29 @@ textarea.textObject {
   background: transparent;
 }
 
-textarea.textObject,
+.textObject[data-selected],
 .imageObject[data-selected] {
   outline: 1px dashed transparent;
   cursor: move;
 }
 
-textarea.textObject[data-selected="false"]:hover,
+.textObject[data-selected="false"]:hover,
 .imageObject[data-selected="false"]:hover {
   outline-color: #8ba6d1;
 }
 
-textarea.textObject[data-selected="true"],
+.textObject[data-selected="true"],
 .imageObject[data-selected="true"] {
   outline: 1.5px solid var(--accent);
   z-index: 1;
 }
 
-textarea.textObject:focus {
+.textField:focus {
+  pointer-events: auto;
   cursor: text;
 }
 
-textarea.textObject::placeholder {
+.textField::placeholder {
   color: currentColor;
   opacity: 0.55;
 }

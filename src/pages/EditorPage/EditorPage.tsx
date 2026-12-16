@@ -4,10 +4,10 @@ import { selectWorkspace } from "../../view/editorView";
 import type { EditorView } from "../../view/editorView";
 import {
   applyTextLayout,
-  changeName,
+  commitName,
   changeSlide,
-  changeText,
-  endTyping,
+  commitText,
+  startTextInsertion,
   getState,
   setActiveSlideId,
   setImageStatus,
@@ -21,7 +21,6 @@ import { useImageUpload } from "../../hooks/useImageUpload";
 import { useSlideActions } from "../../hooks/useSlideActions";
 import { downloadPresentation } from "../../features/presentation";
 import { SlideProperties } from "../../features/slide";
-import { insertText } from "../../domain/lib/insertText";
 import { Button } from "../../shared/ui/Button";
 import { SlideList, SlideContextMenu } from "../../widgets/SlideList";
 import { Toolbar } from "../../widgets/Toolbar";
@@ -45,8 +44,9 @@ function EditorPage({ presentation, view, pdfExport }: EditorPageProps) {
     ? presentation.slides.findIndex((slide) => slide.id === menu.slideId)
     : -1;
 
-  function handleAddText() {
-    if (activeSlide) changeSlide(insertText(activeSlide));
+  function handleExportPdf() {
+    const updated = getState();
+    if (updated) pdfExport.exportToPdf(updated);
   }
 
   function handleSave(): void {
@@ -56,7 +56,7 @@ function EditorPage({ presentation, view, pdfExport }: EditorPageProps) {
   }
 
   return (
-    <div className={styles.appContainer} onBlurCapture={endTyping}>
+    <div className={styles.appContainer}>
       <Toolbar
         name={presentation.name}
         slideIndex={activeIndex}
@@ -66,16 +66,16 @@ function EditorPage({ presentation, view, pdfExport }: EditorPageProps) {
         onUndo={onUndo}
         onRedo={onRedo}
         loadingImage={imageStatus === "loading"}
-        onNameChange={changeName}
+        onNameCommit={commitName}
         onAddSlide={() => slides.add(activeIndex)}
         onDuplicateSlide={() => slides.duplicate(activeIndex)}
         onDeleteSlide={() => slides.remove(activeIndex)}
         onNavigate={slides.navigate}
-        onAddText={handleAddText}
+        onAddText={startTextInsertion}
         onAddImage={() => chooseImage("object")}
         onSave={handleSave}
         exportingPdf={pdfExport.exportingPdf}
-        onExportPdf={() => pdfExport.exportToPdf(presentation)}
+        onExportPdf={handleExportPdf}
         onPreview={setPreviewSlideIndex}
       >
         {activeSlide && (
@@ -83,7 +83,7 @@ function EditorPage({ presentation, view, pdfExport }: EditorPageProps) {
             slide={activeSlide}
             selectedText={selectedText}
             hasSelection={hasSelection}
-            onAddText={handleAddText}
+            onAddText={startTextInsertion}
             onAddImage={() => chooseImage("object")}
             onAddBackgroundImage={() => chooseImage("background")}
             loadingImage={imageStatus === "loading"}
@@ -126,7 +126,7 @@ function EditorPage({ presentation, view, pdfExport }: EditorPageProps) {
           slide={activeSlide}
           selectedText={selectedText}
           onSelectText={setSelectedTextId}
-          onTextChange={changeText}
+          onTextCommit={commitText}
           onSelectionChange={setHasSelection}
           onSlideChange={changeSlide}
           onAutoResize={applyTextLayout}

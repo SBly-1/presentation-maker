@@ -2,20 +2,33 @@
   display: contents;
 }
 
-.group,
-.format {
+.group:not([hidden]),
+.textTools,
+.format,
+.alignment,
+.alignmentGroup {
   display: flex;
   align-items: center;
   gap: 2px;
 }
 
 .group::before,
-.format::before {
+.format::before,
+.alignmentGroup::before {
   content: "";
   height: 20px;
   width: 1px;
   margin: 0 6px;
   background: #c4cbd5;
+}
+
+.alignmentGroup button {
+  width: 30px;
+}
+
+.alignmentGroup button[aria-pressed="true"] {
+  background-color: #d3e3fd;
+  color: #0b4cab;
 }
 
 .color,
@@ -109,21 +122,56 @@
   font: 600 16px/17px Arial, sans-serif;
 }
 
+@media (max-width: 1080px) {
+  .properties:has(.textTools) .group button span {
+    display: none;
+  }
+}
+
 @media (max-width: 880px) {
   .group button span {
     display: none;
   }
 }
 
-@media (max-width: 610px) {
-  .format {
+@media (min-width: 761px) and (max-width: 840px) {
+  .font select {
+    width: 96px;
+  }
+
+  .format::before,
+  .alignmentGroup::before {
+    margin: 0 2px;
+  }
+
+  .alignmentGroup button {
+    width: 28px;
+  }
+}
+
+@media (max-width: 760px) {
+  .textTools {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: center;
     border-top: 1px solid var(--line);
     padding-top: 3px;
   }
 
   .format::before {
+    display: none;
+  }
+}
+
+@media (max-width: 530px) {
+  .alignment {
+    width: 100%;
+    justify-content: center;
+    border-top: 1px solid var(--line);
+    padding-top: 3px;
+  }
+
+  .alignmentGroup:first-child::before {
     display: none;
   }
 }

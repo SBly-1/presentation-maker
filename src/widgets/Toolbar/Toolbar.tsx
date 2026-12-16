@@ -15,7 +15,7 @@ type ToolbarProps = {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  onNameChange: (name: string) => void;
+  onNameCommit: (name: string) => void;
   onAddSlide: () => void;
   onDuplicateSlide: () => void;
   onDeleteSlide: () => void;
@@ -38,7 +38,7 @@ function Toolbar({
   canRedo,
   onUndo,
   onRedo,
-  onNameChange,
+  onNameCommit,
   onAddSlide,
   onDuplicateSlide,
   onDeleteSlide,
@@ -73,12 +73,12 @@ function Toolbar({
           <TextInput
             id="presentation-name"
             className={styles.nameInput}
-            value={name}
+            defaultValue={name}
             placeholder="Название презентации"
             aria-label="Название презентации"
-            onChange={onNameChange}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur();
+            onBlur={(event) => {
+              const value = event.currentTarget.value;
+              if (value !== name) onNameCommit(value);
             }}
           />
           <nav className={styles.menus} aria-label="Меню презентации">

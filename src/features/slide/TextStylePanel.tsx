@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { EditPhase } from "../../view/editorView";
 import type { TextObject } from "../../domain/types/objects";
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { TextInput } from "../../shared/ui/TextInput";
-import { AppearanceInput } from "./AppearanceInput";
+import { ColorInput } from "./AppearanceInput";
 import { maxFontSize, minFontSize, readFontSize } from "./fontSize";
 import styles from "./SlideProperties.module.css";
 
@@ -17,27 +17,15 @@ type TextStylePanelProps = {
 };
 
 function TextStylePanel({ text, onChange }: TextStylePanelProps) {
-  const [incompleteSize, setIncompleteSize] = useState<string | null>(null);
-  const initialSize = useRef<number | null>(null);
+  const [initialSize, setInitialSize] = useState<number | null>(null);
+  const savedSize = initialSize ?? text.fontSize;
 
-  useEffect(() => {
-    setIncompleteSize(null);
-  }, [text.id, text.fontSize]);
-
-  function changeSize(value: string, mode: "input" | "commit") {
-    const size = readFontSize(value, mode);
-    setIncompleteSize(mode === "input" && size === null ? value : null);
-    if (mode === "commit" && initialSize.current !== null) {
-      const original = initialSize.current;
-      initialSize.current = null;
-      if (size === original || size === null) {
-        onChange({}, "cancel");
-        return;
-      }
-    }
-    if (size !== null) {
-      onChange({ fontSize: size }, mode === "input" ? "preview" : "commit");
-    }
+  function commitSize(input: HTMLInputElement) {
+    const size = readFontSize(input.value, "commit") ?? savedSize;
+    setInitialSize(null);
+    input.value = String(size);
+    if (size !== savedSize) onChange({ fontSize: size }, "commit");
+    else if (size !== text.fontSize) onChange({}, "cancel");
   }
 
   return (
@@ -61,7 +49,7 @@ function TextStylePanel({ text, onChange }: TextStylePanelProps) {
         title="Уменьшить размер шрифта"
         aria-label="Уменьшить размер шрифта"
         disabled={text.fontSize <= minFontSize}
-        onClick={() => changeSize(String(text.fontSize - 1), "commit")}
+        onClick={() => onChange({ fontSize: Math.max(minFontSize, text.fontSize - 1) })}
       >
         <Icon name="minus" />
       </Button>
@@ -73,32 +61,30 @@ function TextStylePanel({ text, onChange }: TextStylePanelProps) {
         className={styles.size}
         min={minFontSize}
         max={maxFontSize}
-        value={incompleteSize ?? String(text.fontSize)}
-        onFocus={() => {
-          initialSize.current = text.fontSize;
+        defaultValue={String(savedSize)}
+        onFocus={() => setInitialSize(text.fontSize)}
+        onInput={(event) => {
+          const size = readFontSize(event.currentTarget.value, "input");
+          if (size === savedSize) onChange({}, "cancel");
+          else if (size !== null) onChange({ fontSize: size }, "preview");
         }}
-        onChange={(value) => changeSize(value, "input")}
-        onBlur={(event) => changeSize(event.currentTarget.value, "commit")}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-        }}
+        onBlur={(event) => commitSize(event.currentTarget)}
       />
       <Button
         title="Увеличить размер шрифта"
         aria-label="Увеличить размер шрифта"
         disabled={text.fontSize >= maxFontSize}
-        onClick={() => changeSize(String(text.fontSize + 1), "commit")}
+        onClick={() => onChange({ fontSize: Math.min(maxFontSize, text.fontSize + 1) })}
       >
         <Icon name="add" />
       </Button>
       <label className={styles.color} title="Цвет текста">
         <span className={styles.letter} style={{ borderColor: text.fontColor }}>A</span>
-        <AppearanceInput
-          type="color"
+        <ColorInput
           name="fontColor"
           aria-label="Цвет текста"
-          value={text.fontColor}
-          onChange={(fontColor, phase) => onChange({ fontColor }, phase)}
+          color={text.fontColor}
+          onCommit={(fontColor) => onChange({ fontColor })}
         />
       </label>
     </div>

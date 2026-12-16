@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addEditorChangeHandler,
   applyTextLayout,
-  changeName,
+  commitName,
   changeSlide,
-  changeText,
+  commitText,
   dispatch,
-  endTyping,
+  startTextInsertion,
   getCanRedo,
   getCanUndo,
   getEditorView,
@@ -21,7 +21,14 @@ import {
 } from "../editor";
 import { insertText } from "../domain/lib/insertText";
 import { deepClone } from "../domain/lib/deepClone";
-import { resizeObject, updateTextObjectContent } from "../domain/lib/objects";
+import {
+  resizeObject,
+  updateTextAlignment,
+  updateTextObjectContent,
+  updateTextObjectStyle,
+} from "../domain/lib/objects";
+import { listenForChange } from "../features/slide/listenForChange";
+import { selectWorkspace } from "../view/editorView";
 import {
   createPresentation,
   replaceSlide,
@@ -61,14 +68,12 @@ describe("История редактора", () => {
     expect(getState()).toEqual(updatePresentationName(expected, "План"));
   });
 
-  it("объединяет набор названия до потери фокуса и начинает новый ввод после отмены", () => {
-    changeName("П");
-    changeName("План");
-    endTyping();
-    changeName("План 2");
+  it("сохраняет каждое подтверждённое название отдельным шагом", () => {
+    commitName("План");
+    commitName("План 2");
     undo();
     expect(getState()?.name).toBe("План");
-    changeName("План 3");
+    commitName("План 3");
     expect(getCanRedo()).toBe(false);
     undo();
     expect(getState()?.name).toBe("План");
@@ -77,44 +82,125 @@ describe("История редактора", () => {
     expect(getCanUndo()).toBe(false);
   });
 
-  it("убирает пустую правку, когда название вернули к исходному за один ввод", () => {
-    changeName("Черновик");
-    changeName(original.name);
-    expect(getCanUndo()).toBe(false);
-    changeName("Доклад");
-    undo();
-    expect(getState()).toEqual(original);
-  });
-
-  it("отменяет набор текста вместе с изменением высоты, отдельно от вставки", () => {
+  it("не уведомляет подписчиков и сохраняет redo при подтверждении прежних значений", () => {
     const slide = insertText(first);
     const id = slide.objects[0]!.id;
-    changeSlide(slide);
-    setSelectedTextId(id);
-    changeText(id, "Т");
-    changeText(id, "Текст");
-    applyTextLayout(resizeObject(getState()!.slides[0]!, id, 300, 80));
-    const result = getState();
+    const saved = updateTextObjectContent(slide, id, "Сохранено");
+    setInitialState(replaceSlide(original, saved));
+    commitName("Доклад");
     undo();
-    expect(getState()?.slides[0]).toEqual(slide);
+    setSelectedTextId(id);
+    const render = vi.fn();
+    const unsubscribe = addEditorChangeHandler(render);
+    try {
+      commitName(original.name);
+      commitText(id, "Сохранено", 120);
+      expect(render).not.toHaveBeenCalled();
+      expect(getState()?.slides[0]).toEqual(saved);
+      expect(getHistoryState()).toEqual({ canUndo: false, canRedo: true });
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("сохраняет новую надпись с текстом и высотой одним действием", () => {
+    startTextInsertion();
+    const text = getEditorView().pendingText!;
+    expect(getState()).toEqual(original);
+    expect(getCanUndo()).toBe(false);
+    const render = vi.fn();
+    const unsubscribe = addEditorChangeHandler(render);
+    try {
+      commitText(text.id, "Первая\nВторая\nТретья", 90);
+      expect(render).toHaveBeenCalledTimes(1);
+    } finally {
+      unsubscribe();
+    }
+    const result = getState();
+    expect(result?.slides[0]!.objects[0]).toMatchObject({
+      id: text.id, text: "Первая\nВторая\nТретья", height: 90,
+    });
+    expect(getEditorView().pendingText).toBeNull();
     undo();
     expect(getState()).toEqual(original);
-    redo();
+    expect(getCanUndo()).toBe(false);
     redo();
     expect(getState()).toEqual(result);
   });
 
-  it("не возвращает брошенную пустую надпись с изменёнными размерами", () => {
-    const slide = insertText(first);
-    const id = slide.objects[0]!.id;
-    dispatch(updatePresentationName, "Доклад");
-    changeSlide(slide);
-    setSelectedTextId(id);
-    changeSlide(resizeObject(slide, id, 240, 100));
-    setSelectedTextId(null);
-    expect(getState()?.slides[0]).toEqual(first);
+  it("сохраняет выравнивание черновика вместе с текстом и отдельно отменяет его смену", () => {
+    startTextInsertion();
+    const { activeSlide, selectedText } = selectWorkspace(original, getEditorView());
+    const id = selectedText!.id;
+    const center = { textAlign: "center", verticalAlign: "middle" } as const;
+    changeSlide(updateTextAlignment(activeSlide!, id, center));
+    expect(getState()).toEqual(original);
+    expect(getCanUndo()).toBe(false);
+    commitText(id, "Пример", 48);
+    const saved = getState()!;
+    expect(saved.slides[0]!.objects[0]).toMatchObject(center);
+    changeSlide(updateTextAlignment(saved.slides[0]!, id, {
+      textAlign: "center", verticalAlign: "bottom",
+    }));
+    const moved = getState();
+    undo();
+    expect(getState()).toEqual(saved);
     undo();
     expect(getState()).toEqual(original);
+    expect(getCanUndo()).toBe(false);
+    redo();
+    redo();
+    expect(getState()).toEqual(moved);
+  });
+
+  it("не меняет историю при изменении размеров и отмене пустой надписи", () => {
+    commitName("Доклад");
+    undo();
+    startTextInsertion();
+    const { activeSlide, selectedText } = selectWorkspace(original, getEditorView());
+    changeSlide(resizeObject(activeSlide!, selectedText!.id, 240, 100));
+    expect(getEditorView().pendingText).toMatchObject({ width: 240, height: 100 });
+    expect(getState()).toEqual(original);
+    setSelectedTextId(null);
+    expect(getEditorView().pendingText).toBeNull();
+    expect(getHistoryState()).toEqual({ canUndo: false, canRedo: true });
+    redo();
+    expect(getState()?.name).toBe("Доклад");
+    expect(getState()?.slides[0]!.objects).toEqual([]);
+  });
+
+  it("отменяет переименование после пустой вставки с первого раза", () => {
+    startTextInsertion();
+    commitName("Доклад");
+    expect(getEditorView().pendingText).toBeNull();
+    expect(getState()?.name).toBe("Доклад");
+    undo();
+    expect(getState()).toEqual(original);
+    expect(getHistoryState()).toEqual({ canUndo: false, canRedo: true });
+  });
+
+  it("при повторе действия не переносит пустую надпись в восстановленный слайд", () => {
+    commitName("Доклад");
+    undo();
+    startTextInsertion();
+    const id = getEditorView().pendingText!.id;
+    redo();
+    commitText(id, "Устаревшее поле", 70);
+    expect(getEditorView().pendingText).toBeNull();
+    expect(getEditorView().selectedTextId).toBeNull();
+    expect(getState()).toEqual(updatePresentationName(original, "Доклад"));
+  });
+
+  it("отменяет очистку существующей надписи за одно действие", () => {
+    const slide = insertText(first);
+    const id = slide.objects[0]!.id;
+    const initial = replaceSlide(original, updateTextObjectContent(slide, id, "Важно"));
+    setInitialState(initial);
+    setSelectedTextId(id);
+    commitText(id, "  ", 48);
+    expect(getState()?.slides[0]!.objects).toEqual([]);
+    undo();
+    expect(getState()).toEqual(initial);
     expect(getCanUndo()).toBe(false);
   });
 
@@ -175,21 +261,14 @@ describe("История редактора", () => {
     expect(getState()).toEqual(original);
   });
 
-  it("отменяет каждое перетаскивание угла градиента целиком", () => {
+  it("отменяет и повторяет подтверждённые углы градиента по одному", () => {
     const colors = ["#ffffff", "#111111"];
     const gradient = (angle: number) => setSlideBackgroundGradient(first, colors, angle);
     const start = replaceSlide(original, gradient(135));
     setInitialState(start);
-    for (const angle of [190, 246, 289, 311]) {
-      changeSlide(gradient(angle), "preview");
-      expect(getEditorView().draftSlide).toEqual(gradient(angle));
-      expect(getState()).toEqual(start);
-      expect(getCanUndo()).toBe(false);
-    }
-    changeSlide(gradient(311), "commit");
+    changeSlide(gradient(311));
+    changeSlide(gradient(0));
     expect(getEditorView().draftSlide).toBeNull();
-    changeSlide(gradient(240), "preview");
-    changeSlide(gradient(0), "commit");
     undo();
     expect(getState()?.slides[0]).toEqual(gradient(311));
     undo();
@@ -202,15 +281,50 @@ describe("История редактора", () => {
     expect(getCanRedo()).toBe(false);
   });
 
-  it("сохраняет итог палитры и восстанавливает весь предыдущий градиент", () => {
+  it("применяет цвет текста только при подтверждении в палитре", () => {
+    const slide = insertText(first);
+    const text = slide.objects[0]!;
+    if (text.type !== "TextObject") throw new Error("Ожидался текст");
+    const base = updateTextObjectContent(slide, text.id, "Доклад");
+    const start = replaceSlide(original, base);
+    setInitialState(start);
+    setSelectedTextId(text.id);
+    const input = Object.assign(new EventTarget(), { value: text.fontColor });
+    const stop = listenForChange(input, (color) => {
+      changeSlide(updateTextObjectStyle(base, text.id, text.fontFamily, text.fontSize, color));
+    });
+    const render = vi.fn();
+    const unsubscribe = addEditorChangeHandler(render);
+    try {
+      for (const color of ["#aa1111", "#990033", "#ff1122"]) {
+        input.value = color;
+        input.dispatchEvent(new Event("input"));
+      }
+      expect(render).not.toHaveBeenCalled();
+      expect(getState()).toEqual(start);
+      expect(getEditorView().draftSlide).toBeNull();
+      expect(getCanUndo()).toBe(false);
+      input.dispatchEvent(new Event("change"));
+      expect(render).toHaveBeenCalledTimes(1);
+    } finally {
+      stop?.();
+      unsubscribe();
+    }
+    const result = getState();
+    expect(result?.slides[0]!.objects[0]).toMatchObject({ fontColor: "#ff1122" });
+    undo();
+    expect(getState()).toEqual(start);
+    expect(getCanUndo()).toBe(false);
+    redo();
+    expect(getState()).toEqual(result);
+  });
+
+  it("отменяет выбор сплошного цвета и восстанавливает весь предыдущий градиент", () => {
     const base = setSlideBackgroundGradient(first, ["#145670", "#fe4e72"], 219);
     const start = replaceSlide(original, base);
     setInitialState(start);
-    for (const color of ["#aa1111", "#990033", "#ff1122"]) {
-      changeSlide(setSlideBackgroundColor(base, color), "preview");
-    }
     const chosen = setSlideBackgroundColor(base, "#ff1122");
-    changeSlide(chosen, "commit");
+    changeSlide(chosen);
     undo();
     expect(getState()).toEqual(start);
     expect(getCanUndo()).toBe(false);
@@ -218,17 +332,37 @@ describe("История редактора", () => {
     expect(getState()?.slides[0]).toEqual(chosen);
   });
 
-  it("не трогает историю при отмене палитры или возврате к исходному значению", () => {
+  it("сохраняет повтор при закрытии палитры без подтверждения", () => {
     const end = setSlideBackgroundColor(first, "#454545");
     changeSlide(end);
     undo();
-    changeSlide(setSlideBackgroundColor(first, "#ab03ed"), "preview");
-    changeSlide(setSlideBackgroundColor(first, "#ffffff"), "cancel");
+    const input = Object.assign(new EventTarget(), { value: "#ab03ed" });
+    const stop = listenForChange(input, (color) => changeSlide(setSlideBackgroundColor(first, color)));
+    input.dispatchEvent(new Event("input"));
+    input.dispatchEvent(new Event("blur"));
+    stop?.();
     expect(getEditorView().draftSlide).toBeNull();
     expect(getState()).toEqual(original);
     expect(getHistoryState()).toEqual({ canUndo: false, canRedo: true });
     redo();
     expect(getState()?.slides[0]).toEqual(end);
+  });
+
+  it("отменяет предпросмотр размера шрифта без записи в историю", () => {
+    const slide = insertText(first);
+    const id = slide.objects[0]!.id;
+    const base = updateTextObjectContent(slide, id, "Заголовок");
+    const start = replaceSlide(original, base);
+    setInitialState(start);
+    const preview = updateTextObjectStyle(base, id, "Arial", 42, "#333333");
+    changeSlide(preview, "preview");
+    expect(getEditorView().draftSlide).toEqual(preview);
+    expect(getState()).toEqual(start);
+    expect(getCanUndo()).toBe(false);
+    changeSlide(base, "cancel");
+    expect(getEditorView().draftSlide).toBeNull();
+    expect(getState()).toEqual(start);
+    expect(getCanUndo()).toBe(false);
   });
 
   it("сохраняет повтор при навигации, показе и операции без изменений", () => {
@@ -271,9 +405,7 @@ describe("История редактора", () => {
 
   it("не оставляет шаг для пустой надписи, убранной при снятии выделения", () => {
     dispatch(updatePresentationName, "Доклад");
-    const slide = insertText(first);
-    dispatch(replaceSlide, slide);
-    setSelectedTextId(slide.objects[0]!.id);
+    startTextInsertion();
     setSelectedTextId(null);
     expect(getState()?.slides[0]).toEqual(first);
     undo();

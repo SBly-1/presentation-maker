@@ -13,6 +13,15 @@
   outline: none;
 }
 
+.textMeasure {
+  composes: textObject from "../../shared/ui/SlidePreview/SlideObject.module.css";
+  visibility: hidden;
+  pointer-events: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
 .slideContainer {
   position: relative;
   width: min(calc(100cqw - var(--gutter)), calc((100cqh - var(--gutter)) * 16 / 9));

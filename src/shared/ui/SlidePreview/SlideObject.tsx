@@ -1,15 +1,19 @@
 import { useLayoutEffect, useRef, useEffectEvent } from "react";
-import type { CSSProperties, MouseEvent } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent } from "react";
 import type { SlideObject as SlideObjectModel } from "../../../domain/types/objects";
+import { getTextAlignment } from "../../../domain/lib/objects";
+import { slideHeight } from "../../../domain/lib/slideLayout";
 import { TextInput } from "../TextInput";
 import styles from "./SlideObject.module.css";
+
+const verticalPosition = { top: "start", middle: "center", bottom: "end" } as const;
 
 type SlideEditor = {
   selectedIds: string[];
   onObjectMouseDown: (id: string, event: MouseEvent<HTMLElement>) => void;
   onObjectClick: (id: string, shiftKey: boolean) => void;
-  onTextFocus: (id: string) => void;
-  onChange: (id: string, text: string) => void;
+  onObjectSelect: (id: string) => void;
+  onTextCommit: (id: string, text: string, contentHeight: number) => void;
   onMeasure: (contentHeight: number) => void;
 };
 
@@ -23,7 +27,7 @@ function SlideObject({ object, editor }: SlideObjectProps) {
     left: object.x,
     top: object.y,
     width: object.width,
-    height: object.height,
+    height: editor && object.type === "TextObject" ? undefined : object.height,
   };
   const selected = editor?.selectedIds.includes(object.id);
   const textField = useRef<HTMLTextAreaElement>(null);
@@ -36,26 +40,35 @@ function SlideObject({ object, editor }: SlideObjectProps) {
 
   useLayoutEffect(() => {
     measureText();
-  }, [text?.text, text?.fontFamily, text?.fontSize]);
+  }, [text?.fontFamily, text?.fontSize]);
+
+  function handlePointerDown(event: PointerEvent<HTMLElement>) {
+    if (event.button === 0 && !event.shiftKey && !selected) {
+      editor?.onObjectSelect(object.id);
+    }
+  }
 
   function handleMouseDown(event: MouseEvent<HTMLElement>) {
     if (event.button !== 0) return;
-    if (event.currentTarget === document.activeElement && !event.shiftKey) return;
+    if (event.target === document.activeElement && !event.shiftKey) return;
     event.preventDefault();
     editor?.onObjectMouseDown(object.id, event);
   }
 
   function handleClick(event: MouseEvent<HTMLElement>) {
     event.stopPropagation();
-    if (event.currentTarget === document.activeElement && !event.shiftKey) return;
+    if (event.target === document.activeElement && !event.shiftKey) return;
     editor?.onObjectClick(object.id, event.shiftKey);
   }
 
   switch (object.type) {
     case "TextObject": {
+      const { textAlign, verticalAlign } = getTextAlignment(object);
       style.fontFamily = object.fontFamily;
       style.fontSize = object.fontSize;
       style.color = object.fontColor;
+      style.textAlign = textAlign;
+      style.alignContent = verticalPosition[verticalAlign];
       if (!editor) {
         return (
           <span className={styles.textObject} style={style}>
@@ -63,28 +76,39 @@ function SlideObject({ object, editor }: SlideObjectProps) {
           </span>
         );
       }
+      style.minHeight = object.height;
+      style.maxHeight = Math.max(object.height, slideHeight - object.y);
       return (
-        <TextInput
-          multiline
+        <div
           className={styles.textObject}
           style={style}
-          aria-label="Текст на слайде"
-          placeholder="Введите текст"
-          autoFocus={object.text === ""}
           data-selected={selected}
-          value={object.text}
-          ref={textField}
+          onPointerDown={handlePointerDown}
           onMouseDown={handleMouseDown}
           onClick={handleClick}
           onDoubleClick={(event) => {
-            if (!event.shiftKey) event.currentTarget.focus();
+            if (!event.shiftKey) textField.current?.focus();
           }}
-          onFocus={() => editor.onTextFocus(object.id)}
-          onBlur={(event) => {
-            event.currentTarget.scrollTop = 0;
-          }}
-          onChange={(value) => editor.onChange(object.id, value)}
-        />
+        >
+          <TextInput
+            multiline
+            rows={1}
+            className={styles.textField}
+            aria-label="Текст на слайде"
+            placeholder="Введите текст"
+            autoFocus={object.text === ""}
+            defaultValue={object.text}
+            ref={textField}
+            onFocus={() => editor.onObjectSelect(object.id)}
+            onBlur={(event) => {
+              const field = event.currentTarget;
+              field.scrollTop = 0;
+              if (field.value !== object.text) {
+                editor.onTextCommit(object.id, field.value, field.scrollHeight);
+              }
+            }}
+          />
+        </div>
       );
     }
     case "ImageObject":
@@ -93,6 +117,7 @@ function SlideObject({ object, editor }: SlideObjectProps) {
           className={styles.imageObject}
           style={style}
           data-selected={selected}
+          onPointerDown={editor && handlePointerDown}
           onMouseDown={editor && handleMouseDown}
           onClick={editor && handleClick}
           draggable={false}

@@ -7,20 +7,15 @@ import type { StartDrag } from "./useObjectDrag";
 function useObjectMove(
   slide: Slide | undefined,
   selectedIds: string[],
-  selectObject: (id: string) => void,
   startDrag: StartDrag,
 ) {
   return useCallback((id: string, event: MouseEvent<HTMLElement>) => {
-    if (!slide || event.button !== 0) return;
-    const selected = selectedIds.includes(id);
-    if (event.shiftKey && !selected) return;
-    if (!selected) selectObject(id);
-    const ids = selected ? selectedIds : [id];
-    const objects = slide.objects.filter((object) => ids.includes(object.id));
+    if (!slide || event.button !== 0 || !selectedIds.includes(id)) return;
+    const objects = slide.objects.filter((object) => selectedIds.includes(object.id));
     startDrag(event, (original, start, current) =>
       moveObjects(original, objects, start, current),
     );
-  }, [slide, selectedIds, selectObject, startDrag]);
+  }, [slide, selectedIds, startDrag]);
 }
 
 export { useObjectMove };

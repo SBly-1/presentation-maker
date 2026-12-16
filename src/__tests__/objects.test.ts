@@ -8,9 +8,12 @@ import {
   moveObject,
   moveObjectsBy,
   resizeObject,
+  getTextAlignment,
+  updateTextAlignment,
   updateTextObjectContent,
   updateTextObjectStyle,
 } from "../domain/lib/objects";
+import { loadPresentation, savePresentation } from "../domain/lib/presentation";
 import type { Slide } from "../domain/types/slide";
 
 function createTestSlide(): Slide {
@@ -441,6 +444,52 @@ describe("updateTextObjectContent", () => {
     const before = JSON.stringify(original);
     expect(updateTextObjectContent(original, objectId, text)).toBe(original);
     expect(JSON.stringify(original)).toBe(before);
+  });
+});
+
+describe("Выравнивание надписи", () => {
+  const centered = { textAlign: "center", verticalAlign: "middle" } as const;
+
+  it("оставляет прежние надписи слева сверху без новой версии слайда", () => {
+    const slide = createTestSlide();
+    const text = slide.objects[0]!;
+    if (text.type !== "TextObject") throw new Error("Ожидался текст");
+    const initial = getTextAlignment(text);
+    expect(initial).toEqual({ textAlign: "left", verticalAlign: "top" });
+    expect(updateTextAlignment(slide, text.id, initial)).toBe(slide);
+  });
+
+  it("меняет только положение текста внутри выбранной рамки", () => {
+    const slide = createTestSlide();
+    const expected = deepClone(slide);
+    const text = expected.objects[0]!;
+    if (text.type !== "TextObject") throw new Error("Ожидался текст");
+    text.textAlign = "center";
+    text.verticalAlign = "middle";
+    const result = updateTextAlignment(slide, text.id, centered);
+    expect(result).toEqual(expected);
+    expect(result.objects[0]).not.toBe(slide.objects[0]);
+    expect(slide).toEqual(createTestSlide());
+    expect(updateTextAlignment(result, text.id, centered)).toBe(result);
+  });
+
+  it("не применяет выравнивание к картинке или неизвестному объекту", () => {
+    const slide = createTestSlide();
+    expect(updateTextAlignment(slide, "object-10", centered)).toBe(slide);
+    expect(updateTextAlignment(slide, "missing", centered)).toBe(slide);
+  });
+
+  it("сохраняет выравнивание при форматировании, изменении размеров и загрузке JSON", () => {
+    const id = "object-1";
+    const alignment = { textAlign: "right", verticalAlign: "bottom" } as const;
+    const aligned = updateTextAlignment(createTestSlide(), id, alignment);
+    const styled = updateTextObjectStyle(aligned, id, "Georgia", 18, "#112233");
+    const edited = updateTextObjectContent(styled, id, "Первая\nВторая", 94);
+    const resized = resizeObject(edited, id, 220, 140);
+    const json = savePresentation({ id: "doc", name: "Доклад", slides: [resized] });
+    const loaded = loadPresentation(json);
+    expect(loaded.slides[0]?.objects[0]).toMatchObject(alignment);
+    expect(loaded.slides[0]).toEqual(resized);
   });
 });
 

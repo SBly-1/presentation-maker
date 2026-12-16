@@ -1,10 +1,15 @@
 import type { EditPhase } from "../../view/editorView";
 import type { TextObject } from "../../domain/types/objects";
 import type { Slide } from "../../domain/types/slide";
-import { updateTextObjectStyle } from "../../domain/lib/objects";
+import {
+  getTextAlignment,
+  updateTextAlignment,
+  updateTextObjectStyle,
+} from "../../domain/lib/objects";
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { BackgroundPanel } from "./BackgroundPanel";
+import { TextAlignmentPanel } from "./TextAlignmentPanel";
 import { TextStylePanel } from "./TextStylePanel";
 import type { TextStyle } from "./TextStylePanel";
 import styles from "./SlideProperties.module.css";
@@ -61,19 +66,25 @@ function SlideProperties({
           <span>{loadingImage ? "Загрузка…" : "Изображение"}</span>
         </Button>
       </div>
-      {!hasSelection && (
-        <div className={styles.group}>
-          <BackgroundPanel
-            key={slide.id}
-            slide={slide}
-            onSlideChange={onSlideChange}
-            onAddImage={onAddBackgroundImage}
-            loadingImage={loadingImage}
+      <div className={styles.group} hidden={hasSelection}>
+        <BackgroundPanel
+          key={slide.id}
+          slide={slide}
+          onSlideChange={onSlideChange}
+          onAddImage={onAddBackgroundImage}
+          loadingImage={loadingImage}
+        />
+      </div>
+      {selectedText && (
+        <div className={styles.textTools}>
+          <TextStylePanel key={selectedText.id} text={selectedText} onChange={handleStyleChange} />
+          <TextAlignmentPanel
+            alignment={getTextAlignment(selectedText)}
+            onChange={(alignment) => {
+              onSlideChange(updateTextAlignment(slide, selectedText.id, alignment));
+            }}
           />
         </div>
-      )}
-      {selectedText && (
-        <TextStylePanel text={selectedText} onChange={handleStyleChange} />
       )}
     </aside>
   );

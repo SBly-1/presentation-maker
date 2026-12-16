@@ -15,7 +15,7 @@ type WorkspaceProps = {
   slide: Slide | undefined;
   selectedText: TextObject | undefined;
   onSelectText: (id: string | null) => void;
-  onTextChange: (id: string, text: string) => void;
+  onTextCommit: (id: string, text: string, contentHeight: number) => void;
   onSelectionChange: (hasSelection: boolean) => void;
   onSlideChange: (slide: Slide) => void;
   onAutoResize: (slide: Slide) => void;
@@ -25,7 +25,7 @@ function Workspace({
   slide,
   selectedText,
   onSelectText,
-  onTextChange,
+  onTextCommit,
   onSelectionChange,
   onSlideChange,
   onAutoResize,
@@ -39,8 +39,8 @@ function Workspace({
     handleObjectClick,
   } = useObjectSelection(slide, selectedText, onSelectText, onSelectionChange);
   const drag = useObjectDrag(slide, onSlideChange, focusWorkspace);
-  const handleObjectMouseDown = useObjectMove(slide, selectedIds, selectObject, drag.startDrag);
-  const { handleResizeStart, handleTextHeight } = useObjectResize(
+  const handleObjectMouseDown = useObjectMove(slide, selectedIds, drag.startDrag);
+  const { measureRef, handleResizeStart, handleTextHeight } = useObjectResize(
     slide, selectedText, onAutoResize, drag.startDrag,
   );
   const displayedSlide = drag.preview ?? slide;
@@ -71,12 +71,20 @@ function Workspace({
       ref={workspaceRef}
       tabIndex={-1}
       className={styles.workspace}
+      onPointerDownCapture={(event) => {
+        const field = document.activeElement;
+        if (event.button !== 0 || event.target === field) return;
+        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+          focusWorkspace();
+        }
+      }}
       onMouseDownCapture={drag.onMouseDownCapture}
       onClickCapture={drag.preventClickAfterDrag}
       onDoubleClickCapture={drag.preventClickAfterDrag}
       onClick={clearSelection}
       onKeyDown={handleKeyDown}
     >
+      <span ref={measureRef} className={styles.textMeasure} aria-hidden="true" />
       {displayedSlide ? (
         <div ref={drag.slideRef} className={styles.slideContainer}>
           <SlidePreview
@@ -85,8 +93,8 @@ function Workspace({
               selectedIds,
               onObjectMouseDown: handleObjectMouseDown,
               onObjectClick: handleObjectClick,
-              onTextFocus: selectObject,
-              onChange: onTextChange,
+              onObjectSelect: selectObject,
+              onTextCommit,
               onMeasure: handleTextHeight,
             }}
           />

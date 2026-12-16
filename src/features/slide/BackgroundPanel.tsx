@@ -1,5 +1,4 @@
-import { useState } from "react";
-import type { EditPhase } from "../../view/editorView";
+import { useRef, useState } from "react";
 import type { GradientType, Slide } from "../../domain/types/slide";
 import { deepClone } from "../../domain/lib/deepClone";
 import {
@@ -10,12 +9,12 @@ import {
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { getBackgroundStyle } from "../../shared/ui/SlidePreview";
-import { AppearanceInput } from "./AppearanceInput";
+import { AngleInput, ColorInput } from "./AppearanceInput";
 import styles from "./BackgroundPanel.module.css";
 
 type BackgroundPanelProps = {
   slide: Slide;
-  onSlideChange: (slide: Slide, phase?: EditPhase) => void;
+  onSlideChange: (slide: Slide) => void;
   onAddImage: () => void;
   loadingImage: boolean;
 };
@@ -23,19 +22,18 @@ type BackgroundPanelProps = {
 type ColorPickerProps = {
   label: string;
   color: string;
-  onChange: (color: string, phase: EditPhase) => void;
+  onCommit: (color: string) => void;
 };
 
-function ColorPicker({ label, color, onChange }: ColorPickerProps) {
+function ColorPicker({ label, color, onCommit }: ColorPickerProps) {
   return (
     <>
       <i className={styles.swatch} style={{ backgroundColor: color }} />
-      <AppearanceInput
-        type="color"
+      <ColorInput
         aria-label={label}
         title={color.toUpperCase()}
-        value={color}
-        onChange={onChange}
+        color={color}
+        onCommit={onCommit}
       />
     </>
   );
@@ -48,6 +46,7 @@ function BackgroundPanel({
   loadingImage,
 }: BackgroundPanelProps) {
   const [open, setOpen] = useState(false);
+  const angleInput = useRef<HTMLInputElement>(null);
   const { background } = slide;
   const color = background.type === "color" ? background.color : "#ffffff";
   const gradient = background.type === "gradient" ? background : null;
@@ -55,20 +54,20 @@ function BackgroundPanel({
   const defaultFirst = background.type === "color" ? color : "#b3e5fc";
   const [first = defaultFirst, second = "#e9d5ff"] = gradient?.colors ?? [];
   const angle = gradient?.angle ?? 135;
+  const sliderAngle = Math.round(angle);
 
-  function changeGradient(
-    changes: { first?: string; second?: string; angle?: number; type?: GradientType },
-    phase?: EditPhase,
-  ) {
+  function changeGradient(changes: {
+    first?: string;
+    second?: string;
+    angle?: number;
+    type?: GradientType;
+  }) {
     const colors = deepClone(gradient?.colors ?? []);
     colors[0] = changes.first ?? first;
     colors[1] = changes.second ?? second;
-    onSlideChange(
-      setSlideBackgroundGradient(
-        slide, colors, changes.angle ?? angle, changes.type ?? gradientType,
-      ),
-      phase,
-    );
+    onSlideChange(setSlideBackgroundGradient(
+      slide, colors, changes.angle ?? angle, changes.type ?? gradientType,
+    ));
   }
 
   return (
@@ -93,7 +92,11 @@ function BackgroundPanel({
         className={styles.panel}
         onBeforeToggle={(event) => {
           setOpen(event.newState === "open");
-          if (event.newState !== "open") return;
+          if (event.newState === "closed") {
+            const next = angleInput.current?.valueAsNumber;
+            if (next !== undefined && next !== sliderAngle) changeGradient({ angle: next });
+            return;
+          }
           const panel = event.currentTarget;
           const anchor = panel.previousElementSibling?.getBoundingClientRect();
           if (!anchor) return;
@@ -108,9 +111,7 @@ function BackgroundPanel({
               <ColorPicker
                 label="Цвет фона"
                 color={color}
-                onChange={(value, phase) => {
-                  onSlideChange(setSlideBackgroundColor(slide, value), phase);
-                }}
+                onCommit={(value) => onSlideChange(setSlideBackgroundColor(slide, value))}
               />
               <Icon name="down" />
             </label>
@@ -143,7 +144,7 @@ function BackgroundPanel({
                       <ColorPicker
                         label="Первый цвет градиента"
                         color={first}
-                        onChange={(first, phase) => changeGradient({ first }, phase)}
+                        onCommit={(first) => changeGradient({ first })}
                       />
                     </label>
                     <i
@@ -156,7 +157,7 @@ function BackgroundPanel({
                       <ColorPicker
                         label="Второй цвет градиента"
                         color={second}
-                        onChange={(second, phase) => changeGradient({ second }, phase)}
+                        onCommit={(second) => changeGradient({ second })}
                       />
                     </label>
                   </div>
@@ -164,17 +165,7 @@ function BackgroundPanel({
                 {gradientType === "linear" && (
                   <label className={styles.row}>
                     Угол
-                    <AppearanceInput
-                      type="range"
-                      min={0}
-                      max={360}
-                      aria-label="Угол градиента"
-                      value={String(angle)}
-                      onChange={(value, phase) => {
-                        changeGradient({ angle: Number(value) }, phase);
-                      }}
-                    />
-                    <output>{angle}°</output>
+                    <AngleInput key={sliderAngle} ref={angleInput} angle={sliderAngle} />
                   </label>
                 )}
               </>

@@ -79,6 +79,32 @@ describe("Изменение размера за правый нижний уг�
   it("не создаёт новую версию слайда без смещения", () => {
     expect(resizeFromCorner(slide, text, start, start)).toBe(slide);
   });
+
+  it("увеличивает высоту под все строки при сужении надписи", () => {
+    const measure = (width: number) => ({ width, height: width < 320 ? 77 : 39 });
+    const result = resizeFromCorner(slide, text, start, { x: 100, y: 210 }, measure);
+    expect(result.objects[0]).toMatchObject({ width: 200, height: 77 });
+    expect(text).toMatchObject({ width: 400, height: 60 });
+    const wide = resizeFromCorner(result, result.objects[0]!, start, { x: 500, y: 200 }, measure);
+    expect(wide.objects[0]).toMatchObject({ width: 400, height: 39 });
+  });
+
+  it("останавливает сужение, когда следующая строка не поместится на слайде", () => {
+    const measure = (width: number) => ({ width, height: width < 93 ? 320 : 280 });
+    const result = resizeFromCorner(slide, text, start, { x: -80, y: 200 }, measure);
+    expect(result.objects[0]).toMatchObject({ width: 93, height: 280 });
+  });
+
+  it("сохраняет заданную высоту и оставляет место для широкой буквы", () => {
+    const measure = () => ({ width: 52, height: 61 });
+    const result = resizeFromCorner(slide, text, start, { x: -80, y: 330 }, measure);
+    expect(result.objects[0]).toMatchObject({ width: 52, height: 120 });
+  });
+
+  it("не создаёт шаг, если текст уже занимает всю высоту", () => {
+    const measure = (width: number) => ({ width, height: text.height });
+    expect(resizeFromCorner(slide, text, start, { x: 300, y: 200 }, measure)).toBe(slide);
+  });
 });
 
 describe("Перемещение объектов", () => {
