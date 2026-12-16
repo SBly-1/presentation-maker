@@ -27,21 +27,24 @@ function getBackgroundStyle(background: Background): CSSProperties {
   }
 }
 
-function SlidePreview({ slide, editor }: SlidePreviewProps) {
+function SlideContent({ slide, editor }: SlidePreviewProps) {
+  return (
+    <div className={styles.slide} style={getBackgroundStyle(slide.background)}>
+      {slide.objects.map((object) => (
+        <SlideObject key={object.id} object={object} editor={editor} />
+      ))}
+    </div>
+  );
+}
+
+function SlidePreview(props: SlidePreviewProps) {
   return (
     <svg className={styles.preview} viewBox={`0 0 ${slideWidth} ${slideHeight}`}>
       <foreignObject width="100%" height="100%">
-        <div
-          className={styles.slide}
-          style={getBackgroundStyle(slide.background)}
-        >
-          {slide.objects.map((object) => (
-            <SlideObject key={object.id} object={object} editor={editor} />
-          ))}
-        </div>
+        <SlideContent {...props} />
       </foreignObject>
     </svg>
   );
 }
 
-export { SlidePreview, getBackgroundStyle };
+export { SlidePreview, SlideContent, getBackgroundStyle };

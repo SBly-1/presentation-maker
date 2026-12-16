@@ -67,8 +67,13 @@
   border-radius: 20px;
 }
 
-.save {
+.save,
+.pdf {
   color: #343941;
+}
+
+.pdf span {
+  min-width: 6.5em;
 }
 
 .preview {
@@ -101,6 +106,13 @@
   gap: 2px;
 }
 
+.separator {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: #c4cbd5;
+}
+
 .tools .addSlide {
   padding-right: 10px;
 }
@@ -117,6 +129,16 @@
 @media (max-width: 1040px) {
   .pager {
     display: none;
+  }
+}
+
+@media (max-width: 880px) {
+  .actions {
+    gap: 2px;
+  }
+
+  .actions button {
+    padding: 0 10px;
   }
 }
 
@@ -137,16 +159,13 @@
 
   .menus,
   .actions span,
+  .separator,
   .addSlide span {
     display: none;
   }
 
   .nameInput {
     font-size: 16px;
-  }
-
-  .actions {
-    gap: 2px;
   }
 
   .actions button {
@@ -164,5 +183,12 @@
 
   .tools .addSlide {
     padding-right: 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  .tools button,
+  .tools .addSlide {
+    padding-inline: 3px;
   }
 }

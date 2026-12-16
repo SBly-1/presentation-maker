@@ -31,7 +31,6 @@
   transition: opacity 150ms ease;
 }
 
-/* Скрываем панель только там, где она перекрывает слайд 16:9. */
 @media (max-height: calc(56.25vw + 82px)) {
   .overlay[data-idle] .controls:not(:hover):not(:has(:focus-visible)) {
     opacity: 0;

@@ -18,6 +18,7 @@ type WorkspaceProps = {
   onSelectText: (id: string | null) => void;
   onSelectionChange: (hasSelection: boolean) => void;
   onSlideChange: (slide: Slide) => void;
+  onAutoResize: (slide: Slide) => void;
 };
 
 function Workspace({
@@ -26,6 +27,7 @@ function Workspace({
   onSelectText,
   onSelectionChange,
   onSlideChange,
+  onAutoResize,
 }: WorkspaceProps) {
   const workspaceRef = useRef<HTMLElement>(null);
   const [selection, setSelection] = useState<string[]>([]);
@@ -41,7 +43,9 @@ function Workspace({
     selection.length === 1 &&
     !selectedText &&
     getSingleObject(selection)?.type !== "ImageObject";
-  const selectedIds = textSelectionCleared ? [] : selection;
+  const selectedIds = textSelectionCleared
+    ? []
+    : selection.filter((id) => slide?.objects.some((object) => object.id === id));
   const hasSelection = selectedIds.length > 0;
 
   useLayoutEffect(() => {
@@ -105,7 +109,7 @@ function Workspace({
     if (!slide || !selectedText) return;
     const height = Math.min(contentHeight, slideHeight - selectedText.y);
     if (height > selectedText.height) {
-      onSlideChange(
+      onAutoResize(
         resizeObject(slide, selectedText.id, selectedText.width, height),
       );
     }

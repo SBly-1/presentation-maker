@@ -10,6 +10,11 @@ type ToolbarProps = {
   slideIndex: number;
   slideCount: number;
   loadingImage: boolean;
+  exportingPdf: boolean;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
   onNameChange: (name: string) => void;
   onAddSlide: () => void;
   onDuplicateSlide: () => void;
@@ -18,6 +23,7 @@ type ToolbarProps = {
   onAddText: () => void;
   onAddImage: () => void;
   onSave: () => void;
+  onExportPdf: () => void;
   onPreview: (index: number) => void;
   children: ReactNode;
 };
@@ -27,6 +33,11 @@ function Toolbar({
   slideIndex,
   slideCount,
   loadingImage,
+  exportingPdf,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
   onNameChange,
   onAddSlide,
   onDuplicateSlide,
@@ -35,11 +46,14 @@ function Toolbar({
   onAddText,
   onAddImage,
   onSave,
+  onExportPdf,
   onPreview,
   children,
 }: ToolbarProps) {
   const noSlide = slideIndex < 0;
   const canPresent = !noSlide && !loadingImage;
+  const canExportPdf = slideCount > 0 && !loadingImage && !exportingPdf;
+  const pdfLabel = exportingPdf ? "Экспорт…" : "Экспорт PDF";
 
   function rename() {
     const input = document.querySelector<HTMLInputElement>("#presentation-name");
@@ -71,6 +85,7 @@ function Toolbar({
             <ToolbarMenu label="Файл" items={[
               { label: "Переименовать", icon: "edit", onClick: rename },
               { label: "Сохранить как JSON", icon: "save", onClick: onSave, disabled: loadingImage },
+              { label: pdfLabel, icon: "pdf", onClick: onExportPdf, disabled: !canExportPdf },
             ]} />
             <ToolbarMenu label="Вставка" items={[
               { label: "Текстовое поле", icon: "text", onClick: onAddText, disabled: noSlide },
@@ -99,6 +114,17 @@ function Toolbar({
             <span>Сохранить</span>
           </Button>
           <Button
+            className={styles.pdf}
+            onClick={onExportPdf}
+            disabled={!canExportPdf}
+            aria-label="Экспорт PDF"
+            aria-busy={exportingPdf}
+            title={pdfLabel}
+          >
+            <Icon name="pdf" />
+            <span>{pdfLabel}</span>
+          </Button>
+          <Button
             className={styles.preview}
             onClick={() => onPreview(slideIndex)}
             disabled={!canPresent}
@@ -113,6 +139,25 @@ function Toolbar({
 
       <div className={styles.tools} role="group" aria-label="Инструменты">
         <div className={styles.slideTools}>
+          <Button
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="Отменить"
+            aria-keyshortcuts="Control+Z"
+            title="Отменить (Ctrl+Z)"
+          >
+            <Icon name="undo" />
+          </Button>
+          <Button
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label="Повторить"
+            aria-keyshortcuts="Control+Y"
+            title="Повторить (Ctrl+Y)"
+          >
+            <Icon name="redo" />
+          </Button>
+          <span className={styles.separator} />
           <Button
             className={styles.addSlide}
             onClick={onAddSlide}

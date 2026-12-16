@@ -1,5 +1,6 @@
 import { setPreviewSlideIndex } from "../editor";
 import type { EditorView } from "../editor";
+import { usePdfExport } from "../hooks/usePdfExport";
 import { EditorPage } from "../pages/EditorPage";
 import type { Presentation } from "../shared/types/presentation";
 import { PreviewOverlay } from "../widgets/PreviewOverlay";
@@ -11,6 +12,7 @@ type AppProps = {
 };
 
 function App({ presentation, view }: AppProps) {
+  const pdfExport = usePdfExport();
   if (view.previewSlideIndex !== null) {
     return (
       <PreviewOverlay
@@ -22,7 +24,7 @@ function App({ presentation, view }: AppProps) {
     );
   }
 
-  return <EditorPage presentation={presentation} view={view} />;
+  return <EditorPage presentation={presentation} view={view} pdfExport={pdfExport} />;
 }
 
 export { App };

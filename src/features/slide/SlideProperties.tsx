@@ -1,3 +1,4 @@
+import type { EditPhase } from "../../editor";
 import type { TextObject } from "../../shared/types/objects";
 import type { Slide } from "../../shared/types/slide";
 import { updateTextObjectStyle } from "../../shared/lib/objects";
@@ -16,7 +17,7 @@ type SlidePropertiesProps = {
   onAddImage: () => void;
   onAddBackgroundImage: () => void;
   loadingImage: boolean;
-  onSlideChange: (slide: Slide) => void;
+  onSlideChange: (slide: Slide, phase?: EditPhase) => void;
 };
 
 function SlideProperties({
@@ -29,11 +30,12 @@ function SlideProperties({
   loadingImage,
   onSlideChange,
 }: SlidePropertiesProps) {
-  function handleStyleChange(changes: Partial<TextStyle>): void {
+  function handleStyleChange(changes: Partial<TextStyle>, phase?: EditPhase): void {
     if (!selectedText) return;
     const { fontFamily, fontSize, fontColor } = { ...selectedText, ...changes };
     onSlideChange(
       updateTextObjectStyle(slide, selectedText.id, fontFamily, fontSize, fontColor),
+      phase,
     );
   }
 

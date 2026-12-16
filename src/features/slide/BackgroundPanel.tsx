@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { EditPhase } from "../../editor";
 import type { GradientType, Slide } from "../../shared/types/slide";
 import {
   clearSlideBackground,
@@ -8,12 +9,12 @@ import {
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { getBackgroundStyle } from "../../shared/ui/SlidePreview";
-import { TextInput } from "../../shared/ui/TextInput";
+import { AppearanceInput } from "./AppearanceInput";
 import styles from "./BackgroundPanel.module.css";
 
 type BackgroundPanelProps = {
   slide: Slide;
-  onSlideChange: (slide: Slide) => void;
+  onSlideChange: (slide: Slide, phase?: EditPhase) => void;
   onAddImage: () => void;
   loadingImage: boolean;
 };
@@ -21,14 +22,14 @@ type BackgroundPanelProps = {
 type ColorPickerProps = {
   label: string;
   color: string;
-  onChange: (color: string) => void;
+  onChange: (color: string, phase: EditPhase) => void;
 };
 
 function ColorPicker({ label, color, onChange }: ColorPickerProps) {
   return (
     <>
       <i className={styles.swatch} style={{ backgroundColor: color }} />
-      <TextInput
+      <AppearanceInput
         type="color"
         aria-label={label}
         title={color.toUpperCase()}
@@ -55,11 +56,16 @@ function BackgroundPanel({
   const angle = gradient?.angle ?? 135;
 
   function changeGradient(
-    colors: [string, string],
-    degrees = angle,
-    type: GradientType = gradientType,
+    changes: { first?: string; second?: string; angle?: number; type?: GradientType },
+    phase?: EditPhase,
   ) {
-    onSlideChange(setSlideBackgroundGradient(slide, [...colors, ...rest], degrees, type));
+    const colors = [changes.first ?? first, changes.second ?? second, ...rest];
+    onSlideChange(
+      setSlideBackgroundGradient(
+        slide, colors, changes.angle ?? angle, changes.type ?? gradientType,
+      ),
+      phase,
+    );
   }
 
   return (
@@ -99,7 +105,9 @@ function BackgroundPanel({
               <ColorPicker
                 label="Цвет фона"
                 color={color}
-                onChange={(value) => onSlideChange(setSlideBackgroundColor(slide, value))}
+                onChange={(value, phase) => {
+                  onSlideChange(setSlideBackgroundColor(slide, value), phase);
+                }}
               />
               <Icon name="down" />
             </label>
@@ -111,7 +119,7 @@ function BackgroundPanel({
                 onChange={(event) => {
                   const type = event.currentTarget.value;
                   if (type === "linear" || type === "radial") {
-                    changeGradient([first, second], angle, type);
+                    changeGradient({ type });
                   } else {
                     onSlideChange(clearSlideBackground(slide));
                   }
@@ -132,7 +140,7 @@ function BackgroundPanel({
                       <ColorPicker
                         label="Первый цвет градиента"
                         color={first}
-                        onChange={(value) => changeGradient([value, second])}
+                        onChange={(first, phase) => changeGradient({ first }, phase)}
                       />
                     </label>
                     <i
@@ -145,7 +153,7 @@ function BackgroundPanel({
                       <ColorPicker
                         label="Второй цвет градиента"
                         color={second}
-                        onChange={(value) => changeGradient([first, value])}
+                        onChange={(second, phase) => changeGradient({ second }, phase)}
                       />
                     </label>
                   </div>
@@ -153,14 +161,14 @@ function BackgroundPanel({
                 {gradientType === "linear" && (
                   <label className={styles.row}>
                     Угол
-                    <input
+                    <AppearanceInput
                       type="range"
-                      min="0"
-                      max="360"
+                      min={0}
+                      max={360}
                       aria-label="Угол градиента"
-                      value={angle}
-                      onChange={(event) => {
-                        changeGradient([first, second], event.currentTarget.valueAsNumber);
+                      value={String(angle)}
+                      onChange={(value, phase) => {
+                        changeGradient({ angle: Number(value) }, phase);
                       }}
                     />
                     <output>{angle}°</output>

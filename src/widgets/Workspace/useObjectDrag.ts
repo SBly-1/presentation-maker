@@ -9,6 +9,7 @@ type DragTarget =
   | { type: "resize"; object: SlideObject };
 
 type DragStart = {
+  slide: Slide;
   clientX: number;
   clientY: number;
   bounds: DOMRect;
@@ -29,8 +30,8 @@ function useObjectDrag(
 
   function startDrag(event: ReactMouseEvent, target: DragTarget) {
     const bounds = slideRef.current?.getBoundingClientRect();
-    if (!bounds?.width || !bounds.height) return;
-    startRef.current = { clientX: event.clientX, clientY: event.clientY, bounds, target };
+    if (!slide || !bounds?.width || !bounds.height) return;
+    startRef.current = { slide, clientX: event.clientX, clientY: event.clientY, bounds, target };
     setActive(true);
   }
 
@@ -42,7 +43,11 @@ function useObjectDrag(
 
   useEffect(() => {
     const start = startRef.current;
-    if (!active || !start || !slide) return;
+    if (!active || !start) return;
+    if (start.slide !== slide) {
+      cancelDrag();
+      return;
+    }
     const origin = toSlidePoint(start, start.bounds);
     const getUpdatedSlide = (event: MouseEvent) => {
       const current = toSlidePoint(event, start.bounds);

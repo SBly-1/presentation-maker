@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import type { EditPhase } from "../../editor";
 import type { TextObject } from "../../shared/types/objects";
 import { Button } from "../../shared/ui/Button";
 import { Icon } from "../../shared/ui/Icon";
 import { TextInput } from "../../shared/ui/TextInput";
+import { AppearanceInput } from "./AppearanceInput";
 import { maxFontSize, minFontSize, readFontSize } from "./fontSize";
 import styles from "./SlideProperties.module.css";
 
@@ -11,19 +13,17 @@ type TextStyle = Pick<TextObject, "fontFamily" | "fontSize" | "fontColor">;
 
 type TextStylePanelProps = {
   text: TextObject;
-  onChange: (changes: Partial<TextStyle>) => void;
+  onChange: (changes: Partial<TextStyle>, phase?: EditPhase) => void;
 };
 
 function TextStylePanel({ text, onChange }: TextStylePanelProps) {
   const [family, setFamily] = useState(text.fontFamily);
   const [sizeInput, setSizeInput] = useState(String(text.fontSize));
-  const [color, setColor] = useState(text.fontColor);
 
   useEffect(() => {
     setFamily(text.fontFamily);
     setSizeInput(String(text.fontSize));
-    setColor(text.fontColor);
-  }, [text.id, text.fontFamily, text.fontSize, text.fontColor]);
+  }, [text.id, text.fontFamily, text.fontSize]);
 
   function changeSize(value: string, mode: "input" | "commit") {
     const size = readFontSize(value, mode);
@@ -84,16 +84,13 @@ function TextStylePanel({ text, onChange }: TextStylePanelProps) {
         <Icon name="add" />
       </Button>
       <label className={styles.color} title="Цвет текста">
-        <span className={styles.letter} style={{ borderColor: color }}>A</span>
-        <TextInput
+        <span className={styles.letter} style={{ borderColor: text.fontColor }}>A</span>
+        <AppearanceInput
           type="color"
           name="fontColor"
           aria-label="Цвет текста"
-          value={color}
-          onChange={(fontColor) => {
-            setColor(fontColor);
-            onChange({ fontColor });
-          }}
+          value={text.fontColor}
+          onChange={(fontColor, phase) => onChange({ fontColor }, phase)}
         />
       </label>
     </div>

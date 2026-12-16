@@ -1,9 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import type { Presentation } from "../../shared/types/presentation";
-import type { Slide } from "../../shared/types/slide";
 import type { EditorView } from "../../editor";
 import {
+  applyTextLayout,
+  changeSlide,
   dispatch,
   getState,
   setActiveSlideId,
@@ -12,6 +13,8 @@ import {
   setSelectedTextId,
   setSlideMenu,
 } from "../../editor";
+import { useHistoryUI } from "../../hooks/useHistoryUI";
+import type { PdfExport } from "../../hooks/usePdfExport";
 import { downloadPresentation, insertSlideAt } from "../../features/presentation";
 import {
   type ImageTarget,
@@ -31,10 +34,13 @@ import styles from "./EditorPage.module.css";
 type EditorPageProps = {
   presentation: Presentation;
   view: EditorView;
+  pdfExport: PdfExport;
 };
 
-function EditorPage({ presentation, view }: EditorPageProps) {
-  const { activeSlideId, selectedTextId, slideMenu: menu, imageStatus } = view;
+function EditorPage({ presentation: saved, view, pdfExport }: EditorPageProps) {
+  const { activeSlideId, draftSlide, selectedTextId, slideMenu: menu, imageStatus } = view;
+  const presentation = draftSlide ? replaceSlide(saved, draftSlide) : saved;
+  const { canUndo, canRedo, onUndo, onRedo } = useHistoryUI();
   const [hasSelection, setHasSelection] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const imageTarget = useRef<ImageTarget>("object");
@@ -49,12 +55,8 @@ function EditorPage({ presentation, view }: EditorPageProps) {
     ? presentation.slides.findIndex((slide) => slide.id === menu.slideId)
     : -1;
 
-  function handleSlideChange(slide: Slide) {
-    dispatch(replaceSlide, slide);
-  }
-
   function handleAddText() {
-    if (activeSlide) handleSlideChange(insertText(activeSlide));
+    if (activeSlide) changeSlide(insertText(activeSlide));
   }
 
   function handleNavigate(index: number) {
@@ -133,6 +135,10 @@ function EditorPage({ presentation, view }: EditorPageProps) {
         name={presentation.name}
         slideIndex={activeIndex}
         slideCount={presentation.slides.length}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onUndo={onUndo}
+        onRedo={onRedo}
         loadingImage={imageStatus === "loading"}
         onNameChange={(name) => dispatch(updatePresentationName, name)}
         onAddSlide={() => handleAddSlide(activeSlideId)}
@@ -142,6 +148,8 @@ function EditorPage({ presentation, view }: EditorPageProps) {
         onAddText={handleAddText}
         onAddImage={() => chooseImage("object")}
         onSave={handleSave}
+        exportingPdf={pdfExport.exportingPdf}
+        onExportPdf={() => pdfExport.exportToPdf(saved)}
         onPreview={setPreviewSlideIndex}
       >
         {activeSlide && (
@@ -153,7 +161,7 @@ function EditorPage({ presentation, view }: EditorPageProps) {
             onAddImage={() => chooseImage("object")}
             onAddBackgroundImage={() => chooseImage("background")}
             loadingImage={imageStatus === "loading"}
-            onSlideChange={handleSlideChange}
+            onSlideChange={changeSlide}
           />
         )}
       </Toolbar>
@@ -172,6 +180,12 @@ function EditorPage({ presentation, view }: EditorPageProps) {
           <Button onClick={() => setImageStatus("idle")}>Закрыть</Button>
         </div>
       )}
+      {pdfExport.error && (
+        <div role="alert" className={styles.error}>
+          Не удалось создать PDF. Проверьте изображения и повторите экспорт.
+          <Button onClick={pdfExport.clearError}>Закрыть</Button>
+        </div>
+      )}
       <div className={styles.mainArea}>
         <SlideList
           presentation={presentation}
@@ -186,7 +200,8 @@ function EditorPage({ presentation, view }: EditorPageProps) {
           selectedText={selectedText}
           onSelectText={setSelectedTextId}
           onSelectionChange={setHasSelection}
-          onSlideChange={handleSlideChange}
+          onSlideChange={changeSlide}
+          onAutoResize={applyTextLayout}
         />
       </div>
       {menu && menuIndex !== -1 && (
