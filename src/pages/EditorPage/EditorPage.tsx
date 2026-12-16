@@ -168,6 +168,7 @@ function EditorPage({ presentation, view }: EditorPageProps) {
           onOpenMenu={(slideId, x, y) => setSlideMenu({ slideId, x, y })}
         />
         <Workspace
+          key={activeSlideId}
           slide={activeSlide}
           selectedText={selectedText}
           onSelectText={setSelectedTextId}

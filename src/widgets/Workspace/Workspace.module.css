@@ -9,6 +9,10 @@
   --gutter: clamp(60px, 5vw, 88px);
 }
 
+.workspace:focus {
+  outline: none;
+}
+
 .slideContainer {
   width: min(calc(100cqw - var(--gutter)), calc((100cqh - var(--gutter)) * 16 / 9));
   background-color: white;

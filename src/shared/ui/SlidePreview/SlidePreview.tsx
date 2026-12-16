@@ -1,13 +1,13 @@
 import type { CSSProperties } from "react";
 import type { Slide, Background } from "../../types/slide";
 import { SlideObject } from "./SlideObject";
-import type { TextEditor } from "./SlideObject";
+import type { SlideEditor } from "./SlideObject";
 import { slideWidth, slideHeight } from "../../lib/slideLayout";
 import styles from "./SlidePreview.module.css";
 
 type SlidePreviewProps = {
   slide: Slide;
-  textEditor?: TextEditor;
+  editor?: SlideEditor;
 };
 
 function getBackgroundStyle(background: Background): CSSProperties {
@@ -27,7 +27,7 @@ function getBackgroundStyle(background: Background): CSSProperties {
   }
 }
 
-function SlidePreview({ slide, textEditor }: SlidePreviewProps) {
+function SlidePreview({ slide, editor }: SlidePreviewProps) {
   return (
     <svg className={styles.preview} viewBox={`0 0 ${slideWidth} ${slideHeight}`}>
       <foreignObject width="100%" height="100%">
@@ -36,7 +36,7 @@ function SlidePreview({ slide, textEditor }: SlidePreviewProps) {
           style={getBackgroundStyle(slide.background)}
         >
           {slide.objects.map((object) => (
-            <SlideObject key={object.id} object={object} textEditor={textEditor} />
+            <SlideObject key={object.id} object={object} editor={editor} />
           ))}
         </div>
       </foreignObject>

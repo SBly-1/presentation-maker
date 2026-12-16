@@ -14,19 +14,28 @@ textarea.textObject {
   border-radius: 0;
   resize: none;
   background: transparent;
-  outline: 1px dashed transparent;
-  outline-offset: 3px;
-  cursor: text;
 }
 
-textarea.textObject:hover {
+textarea.textObject,
+.imageObject[data-selected] {
+  outline: 1px dashed transparent;
+  outline-offset: 3px;
+  cursor: move;
+}
+
+textarea.textObject[data-selected="false"]:hover,
+.imageObject[data-selected="false"]:hover {
   outline-color: #8ba6d1;
 }
 
 textarea.textObject[data-selected="true"],
-textarea.textObject:focus {
+.imageObject[data-selected="true"] {
   outline: 1.5px solid var(--accent);
   z-index: 1;
+}
+
+textarea.textObject:focus {
+  cursor: text;
 }
 
 textarea.textObject::placeholder {
